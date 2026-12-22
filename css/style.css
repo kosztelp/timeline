@@ -109,7 +109,7 @@ pre{white-space:pre-wrap;margin:8px 0 0}
 .st i{position:absolute;left:0;bottom:0;height:5px;width:var(--w);background:var(--pc);transition:width .4s}
 .table-area{position:relative;flex:1;min-height:190px;margin:36px 74px 14px;max-width:1000px;width:calc(100% - 148px);align-self:center}
 .oval{position:absolute;inset:-8px -30px 0;border-radius:50%/50%;border:6px solid var(--deep);box-shadow:0 0 0 5px var(--indigo),0 14px 0 5px rgba(110,70,0,.28)}
-.center{position:absolute;inset:6px 0;display:grid;place-items:center;z-index:2;pointer-events:none}
+.center{position:absolute;inset:6px -44px;display:grid;place-items:center;z-index:2;pointer-events:none}
 .center>*{pointer-events:auto}
 .seat{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);transition:left .6s ease,top .6s ease,opacity .35s;border:0;background:none;padding:0;display:grid;justify-items:center;cursor:pointer;z-index:1;color:var(--ink)}
 .seat.active{opacity:0;pointer-events:none}
