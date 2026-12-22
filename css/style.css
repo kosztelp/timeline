@@ -135,19 +135,31 @@ pre{white-space:pre-wrap;margin:8px 0 0}
 .tray{background:var(--deep);color:#fff;border-top:8px solid var(--pc);padding:8px 0 max(10px,env(safe-area-inset-bottom));flex:none;position:relative;z-index:3}
 .status{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center;justify-content:center;padding:0 12px;font-size:19px;min-height:32px;text-align:center}
 .who{background:var(--pc);border:2px solid #fff;border-radius:7px;padding:0 10px}
-.line{position:relative;display:flex;align-items:center;gap:5px;overflow-x:auto;padding:10px 14px;min-height:176px}
+.line{position:relative;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:12px 16px 10px;min-height:172px;scrollbar-width:thin;scrollbar-color:#5566a8 transparent}
 .line>:first-child{margin-left:auto}.line>:last-child{margin-right:auto}
 .line .card{cursor:pointer}.line .card.grab{cursor:grab}
-.gap{flex:none;width:48px;height:132px;border:3px dashed #8b9ad0;border-radius:8px;background:none;color:#fff;font-weight:700;cursor:pointer;padding:0}
-.gap.still{width:10px;border:0;display:grid;place-items:center;cursor:default}
-.gap.still:has(.claim){width:auto;min-width:40px;border:3px solid #8b9ad0;padding:0 5px}
+.gap{flex:none;width:52px;height:148px;border:2px dashed #7b8bc9;border-radius:10px;background:rgba(139,154,208,.12);color:#dfe8ff;font-weight:700;cursor:pointer;padding:0;transition:background .15s}
+.gap.still{width:6px;border:0;background:none;display:grid;place-items:center;cursor:default}
+.gap.still:has(.claim){width:auto;min-width:40px;border:2px solid #8b9ad0;padding:0 6px}
 .claim{background:var(--pc);border-radius:6px;padding:1px 7px;font-size:16px}
 .gap.hot{background:var(--sun);border-color:var(--sun);color:var(--deep)}
 .gap:not(.still):hover{background:rgba(240,191,76,.3)}
-.placed{outline:4px solid var(--sun)}.placed.good{outline-color:#3fbf90}.placed.bad{outline-color:#ff7a66}
-.ends{display:flex;justify-content:space-between;padding:0 16px;font-size:15px;color:#b9c5ef}
-.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:4px 12px 0;min-height:52px}
-.guess{display:flex;align-items:center;gap:8px}.guess input{width:104px;color:var(--ink)}
+.placed{outline:3px solid var(--sun);outline-offset:2px;margin:0 5px}.placed.good{outline-color:#3fbf90}.placed.bad{outline-color:#ff7a66}
+/* időtengely a kártyák alatt */
+.ends{display:flex;align-items:center;gap:12px;width:min(560px,100% - 32px);margin:0 auto;font-size:16px;color:#b9c5ef}
+.ends i{position:relative;flex:1;height:2px;background:#5566a8;border-radius:2px}
+.ends i::after{content:"";position:absolute;right:1px;top:-4px;width:8px;height:8px;border:solid #5566a8;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:12px 14px 6px;min-height:70px}
+.actions .btn{min-height:52px;border-radius:12px;padding:8px 24px;font-size:19px}
+.actions .btn.red{box-shadow:0 4px 0 #86200f}
+.actions .btn.red:active{transform:translateY(3px);box-shadow:0 1px 0 #86200f}
+.actions .btn.chip{border-color:transparent;padding:8px 18px}
+.btn.quiet{background:rgba(185,197,239,.14);border-color:transparent;color:#fff}
+.btn.quiet:hover{background:rgba(185,197,239,.26)}
+.guess{display:flex;align-items:center;gap:10px;min-height:52px;padding:5px 14px 5px 16px;border-radius:12px;background:rgba(185,197,239,.14);font-weight:700}
+.guess input{width:92px;min-height:42px;padding:4px 6px;border:0;border-radius:8px;color:var(--ink);font:400 22px/1 var(--slab);text-align:center}
+.guess input::placeholder{color:#6b769f;opacity:1;font:400 17px "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums}
+.bonus{display:inline-flex;align-items:center;gap:6px;color:var(--sun);font-variant-numeric:lining-nums}.bonus .tokens i{width:15px;height:15px}
 
 @media (max-width:640px){
   .fan .card{width:86px;height:128px;padding:4px 6px}.fan .card .year{font-size:20px}.fan .card .txt{font-size:13px}
@@ -158,7 +170,7 @@ pre{white-space:pre-wrap;margin:8px 0 0}
   .card.big{width:158px;min-height:140px}.card.big .year{font-size:32px}.card.big .txt{font-size:17px}.card.big img{height:66px}
   .slot{width:146px;min-height:110px;font-size:16px}
   .line .card{width:98px;height:134px}.line{min-height:158px}.line .card .year{font-size:21px}.line .card .txt{font-size:14px}
-  .gap{width:44px;height:120px}
+  .gap{width:44px;height:134px}
   .mini{width:36px;height:40px;margin-left:-25px;font-size:10px}.hand{padding-left:25px}
   .plate{max-width:98px;font-size:15px;padding:0 6px}
   .plate .tokens i{width:9px;height:9px}
@@ -166,11 +178,12 @@ pre{white-space:pre-wrap;margin:8px 0 0}
   .over{padding:12px 14px;gap:8px}.over ol{gap:2px}
   .verdict{font-size:17px;padding:5px 10px}
   .status{font-size:17px}
-  .actions{min-height:104px;align-content:center}
+  .actions{min-height:134px;align-content:center;padding-top:8px}
+  .actions .btn{min-height:48px;padding:6px 18px;font-size:18px}
 }
 @media (max-height:620px){
   .table-area{min-height:150px;margin-top:26px}
   .card.big{min-height:0}.card.big .txt{-webkit-line-clamp:4}
-  .line{min-height:0;padding:6px 14px}.line .card{height:112px}.gap{height:100px}.ends{display:none}
+  .line{min-height:0;padding:6px 14px}.line .card{height:112px}.gap{height:112px}.ends{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

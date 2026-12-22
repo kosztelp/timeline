@@ -455,7 +455,7 @@
     u.root = h('main', { cls: 'game' },
       h('header', { cls: 'bar' }, btn('Kilépés', quit, 'outl small'), u.info, btn('Szabály', rules, 'outl small')),
       u.net, u.stand, u.table,
-      h('section', { cls: 'tray' }, u.status, u.line, h('div', { cls: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'korábban'), h('span', {}, 'később')), u.actions));
+      h('section', { cls: 'tray' }, u.status, u.line, h('div', { cls: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'korábban'), h('i', {}), h('span', {}, 'később')), u.actions));
     return u;
   }
   function quit() {
@@ -571,23 +571,23 @@
       if (mine) {
         if (u.draft !== null) {
           const inp = v.tokensOn && h('input', { id: 'guess', inputmode: 'numeric', maxlength: '6', placeholder: 'pl. 1969', value: u.guess, oninput: e => { u.guess = e.target.value; } });
-          if (inp) A.push(h('label', { cls: 'guess', for: 'guess' }, 'Pontos év? (+1 zseton)', inp));
+          if (inp) A.push(h('label', { cls: 'guess', for: 'guess' }, h('span', {}, 'Pontos év?'), inp, h('span', { cls: 'bonus', title: 'Ha eltalálod, kapsz egy zsetont' }, '+1', tokens(1))));
           A.push(btn('Ide teszem', () => {
             const t = u.guess.trim();
             act({ type: 'place', pid: me.id, gap: u.draft, guess: /^-?\d{1,5}$/.test(t) ? Number(t) : null });
-          }, 'red'), btn('Vissza', () => { u.draft = null; renderGame(); }, 'outl'));
-        } else if (v.tokensOn && me.tokens > 0 && v.left > 0) A.push(btn('Másik kártyát kérek (1 zseton)', () => act({ type: 'skip', pid: me.id }), 'outl'));
+          }, 'red'), btn('Vissza', () => { u.draft = null; renderGame(); }, 'quiet'));
+        } else if (v.tokensOn && me.tokens > 0 && v.left > 0) A.push(btn('Másik kártyát kérek (1 zseton)', () => act({ type: 'skip', pid: me.id }), 'quiet'));
       }
     } else if (v.phase === 'challenge') {
       const minePending = v.undecided.filter(id => owned.includes(id)), wait = v.undecided.filter(id => !owned.includes(id));
       if (u.challenger) {
         u.status.replaceChildren(h('b', { cls: 'who' }, name(u.challenger)), h('span', {}, 'vitatja. Koppints arra a helyre, ahová szerinte való!'));
-        A.push(btn('Mégsem vitatja', () => { u.challenger = null; renderGame(); }, 'outl'));
+        A.push(btn('Mégsem vitatja', () => { u.challenger = null; renderGame(); }, 'quiet'));
       } else {
         u.status.replaceChildren(who, h('span', {}, 'ide tette.' + (minePending.length ? ' Vitatja valaki?' : wait.length ? ` Várunk rájuk: ${wait.map(name).join(', ')}` : '')));
         for (const id of minePending) A.push(btn(minePending.length === 1 && G.role === 'client' ? 'Vitatom (1 zseton)' : `${name(id)} vitatja`, () => { u.challenger = id; renderGame(); }, 'chip', { style: { '--pc': v.players.find(p => p.id === id).color } }));
         if (minePending.length) A.push(btn(wait.length ? 'Nem vitatom' : 'Felfedés', () => { for (const id of minePending) act({ type: 'pass', pid: id }); }, 'red'));
-        else if (G.role === 'host') A.push(btn('Nem várunk, felfedés', () => act({ type: 'reveal' }), 'outl'));
+        else if (G.role === 'host') A.push(btn('Nem várunk, felfedés', () => act({ type: 'reveal' }), 'quiet'));
       }
     } else if (v.phase === 'reveal') {
       const r = v.result, last = v.left === 0 || v.players.some(p => p.cards.length >= v.target);
