@@ -81,11 +81,18 @@
           save && btn(save.online ? `Szoba folytatása (${save.code})` : 'Játék folytatása', () => resume(save), 'sun'),
           joined && !save && btn(`Vissza a szobába (${joined.code})`, () => joinRoom(joined.code, joined.name), 'sun'),
           btn('Játék egy eszközön', () => openLobby(false), 'red'),
+          btn('Csapatos mód', teamIntro, 'white'),
           !DEMO && btn('Szoba nyitása telefonokhoz', () => openLobby(true), 'white'),
           !DEMO && btn('Csatlakozás kóddal', () => joinScreen(), 'white')),
         h('div', { cls: 'home-links' },
           btn('Paklik és szerkesztő', decksScreen, 'outl'),
           btn('Játékszabály', rules, 'outl')))));
+  }
+  function teamIntro() {
+    modal('Csapatos mód', h('div', { cls: 'prose' },
+      h('p', {}, 'Nem kell pakli: ti írjátok a kártyákat játék közben. Minden csapat titokban megad néhány eseményt évszámmal, és mindig csak a többiek kártyáit kapja.'),
+      h('p', {}, 'Ha elfogytak, írtok újakat, és az állás megmarad.')),
+    [['Egy eszközön', () => openLobby(false, null, true), 'red'], ...(DEMO ? [] : [['Szoba telefonokhoz', () => openLobby(true, null, true), '']])]);
   }
   function rules() {
     modal('Játékszabály', h('div', { cls: 'prose' },
@@ -96,7 +103,9 @@
       h('ul', {},
         h('li', {}, 'Egy zsetonért másik kártyát kérhetsz a saját körödben.'),
         h('li', {}, 'Egy zsetonért vitathatod más lerakását: megmutatod, szerinted hová való. Ha ő tévedett és te eltaláltad, tiéd a kártya. A zseton mindenképp elfogy.'),
-        h('li', {}, `Ha lerakáskor a pontos évszámot is eltalálod, kapsz egy zsetont. Legfeljebb ${E.MAX_TOKENS} lehet nálad.`))));
+        h('li', {}, `Ha lerakáskor a pontos évszámot is eltalálod, kapsz egy zsetont. Legfeljebb ${E.MAX_TOKENS} lehet nálad.`)),
+      h('h3', {}, 'Csapatos mód'),
+      h('p', {}, 'Minden csapat ugyanannyi eseményt ír, titokban. A játék ezeket a többi csapatnak osztja ki, a sajátját senki sem kapja meg. Zseton és vitatás nincs: lerakáskor rögtön kiderül, talált-e. A kör végén írhattok új kártyákat, vagy befejezhetitek. A legtöbb kártya nyer.')));
   }
 
   /* ---------- paklik listája ---------- */
@@ -224,13 +233,14 @@
     const used = G.lobby.players.map(p => p.color);
     return { id: S.uid(), name, key, color: COLORS.find(c => !used.includes(c)) || COLORS[0] };
   }
-  function openLobby(online, deckIds) {
+  function openLobby(online, deckIds, team = false) {
     closeSession();
     const pr = readPrefs();
     const known = (pr.deckIds || []).filter(id => allDecks().some(d => d.id === id));
     G = { role: 'host', online, code: online ? N.newCode() : null, ready: false, state: null, sent: new Map(),
-      lobby: { players: [], deckIds: deckIds || (known.length ? known : [builtinDecks[0].id]), target: pr.target || 10, tokens: pr.tokens ?? 2 } };
-    const names = online ? [(pr.names || [])[0] || ''] : (pr.names?.length > 1 ? pr.names : ['', '']);
+      lobby: { players: [], deckIds: deckIds || (known.length ? known : [builtinDecks[0].id]), target: pr.target || 10, tokens: pr.tokens ?? 2, team, perTeam: pr.perTeam || 3 } };
+    const saved = (team ? pr.teamNames : pr.names) || [];
+    const names = online ? [saved[0] || ''] : (saved.length > 1 ? saved : ['', '']);
     for (const n of names.slice(0, MAX_PLAYERS)) G.lobby.players.push(newPlayer(n));
     if (online) startHosting();
     lobby();
@@ -282,7 +292,11 @@
     const s = G.state;
     if (!s) return;
     const mine = ownedBy(key);
-    if (a.type === 'reveal' ? key !== null : a.type === 'next' ? key && !mine.includes(s.players[s.turn].id) : !mine.includes(a.pid)) return;
+    if (a.type === 'write') {
+      if (!Array.isArray(a.cards) || a.cards.length > 20) return;
+      a = { type: 'write', pid: a.pid, cards: a.cards.map(c => S.cleanCard({ text: c?.text, year: c?.year })).filter(Boolean) };
+    }
+    if (['reveal', 'again', 'finish'].includes(a.type) ? key !== null : a.type === 'next' ? key && !mine.includes(s.players[s.turn].id) : !mine.includes(a.pid)) return;
     if (!E.act(s, a)) return;
     persist(); broadcast(); renderGame();
   }
@@ -330,20 +344,20 @@
   /* ---------- előkészület ---------- */
   function lobby() {
     if (document.activeElement?.dataset?.pname && G.lobbyEl?.isConnected) { G.lobbyPlayers?.(); return; }
-    const L = G.lobby;
+    const L = G.lobby, unit = L.team ? 'csapat' : 'játékos';
     const plist = h('ul', { cls: 'plain players' });
     const info = h('p', { cls: 'muted' });
-    const addBtn = btn(G.online ? 'Játékos ezen az eszközön' : 'Játékos hozzáadása', () => { L.players.push(newPlayer('')); drawPlayers(); plist.querySelector('li:last-child input')?.focus(); }, 'ghost');
-    const startBtn = btn('Keverés és kezdés', start, 'red big');
+    const addBtn = btn(L.team ? (G.online ? 'Csapat ezen az eszközön' : 'Csapat hozzáadása') : G.online ? 'Játékos ezen az eszközön' : 'Játékos hozzáadása', () => { L.players.push(newPlayer('')); drawPlayers(); plist.querySelector('li:last-child input')?.focus(); }, 'ghost');
+    const startBtn = btn(L.team ? 'Kezdjük, írjuk a kártyákat' : 'Keverés és kezdés', start, 'red big');
     function drawPlayers() {
       const focus = document.activeElement?.dataset?.pname;
       const row = new Map([...plist.children].map(li => [li.dataset.id, li]));
       plist.replaceChildren(...L.players.map((p, i) => {
         const li = h('li', { 'data-id': p.id, style: { '--pc': p.color } }, h('span', { cls: 'dot' }),
           p.key ? h('span', { cls: 'grow' }, p.name, h('span', { cls: 'muted' }, G.net?.online(p.key) ? ' (saját eszközön)' : ' (nincs kapcsolat)'))
-            : (row.get(p.id)?.querySelector('input') || h('input', { 'data-pname': p.id, 'aria-label': `${i + 1}. játékos neve`, maxlength: '16', placeholder: `${i + 1}. játékos`, value: p.name, oninput: e => { p.name = e.target.value.trim(); if (G.online) broadcast(); } })),
+            : (row.get(p.id)?.querySelector('input') || h('input', { 'data-pname': p.id, 'aria-label': `${i + 1}. ${unit} neve`, maxlength: '16', placeholder: `${i + 1}. ${unit}`, value: p.name, oninput: e => { p.name = e.target.value.trim(); if (G.online) broadcast(); } })),
           i > 0 && btn('Fel', () => { [L.players[i - 1], L.players[i]] = [p, L.players[i - 1]]; drawPlayers(); }, 'ghost small', { 'aria-label': 'Előrébb a sorrendben' }),
-          btn('Törlés', () => { L.players.splice(i, 1); if (p.key) { G.net.send(p.key, { t: 'gone' }); G.net.drop(p.key); } drawPlayers(); broadcast(); }, 'ghost small', { 'aria-label': 'Játékos törlése' }));
+          btn('Törlés', () => { L.players.splice(i, 1); if (p.key) { G.net.send(p.key, { t: 'gone' }); G.net.drop(p.key); } drawPlayers(); broadcast(); }, 'ghost small', { 'aria-label': L.team ? 'Csapat törlése' : 'Játékos törlése' }));
         return li;
       }));
       if (focus) plist.querySelector(`[data-pname="${focus}"]`)?.focus();
@@ -351,19 +365,30 @@
       drawInfo();
     }
     function drawInfo() {
+      if (L.team) { info.textContent = `Körönként ${L.perTeam} kártyát ír és ${L.perTeam} kártyát kap minden csapat. A kezdőkártyákat a játék adja.`; return; }
       const n = pool().length, need = L.players.length * L.target;
       info.textContent = !n ? 'Válassz legalább egy paklit.' : `${n} kártya kerül a pakliba.` + (n < need ? ' Lehet, hogy elfogy, mielőtt valaki célba ér. Olyankor a legtöbb kártya nyer.' : '');
     }
     const pool = () => allDecks().filter(d => L.deckIds.includes(d.id)).flatMap(d => d.cards);
     function start() {
+      if (L.team) {
+        if (L.players.length < 2) return toast('A csapatos módhoz legalább két csapat kell.');
+        L.players.forEach((p, i) => { if (!p.name) p.name = `${i + 1}. csapat`; });
+        put('mv.prefs', { ...readPrefs(), teamNames: L.players.filter(p => !p.key).map(p => p.name), perTeam: L.perTeam });
+        const starts = E.shuffle(builtinDecks.flatMap(d => d.cards), Math.random).slice(0, L.players.length);
+        return launch(E.createTeams({ players: L.players, perTeam: L.perTeam, starts: starts.map(c => ({ ...c, id: S.uid() })) }));
+      }
       const cards = pool();
       if (!L.players.length) return toast('Adj hozzá legalább egy játékost.');
       if (cards.length < L.players.length + 1) return toast(`Ennyi játékoshoz legalább ${L.players.length + 1} kártya kell. Válassz még paklit.`);
       L.players.forEach((p, i) => { if (!p.name) p.name = `${i + 1}. játékos`; });
       const locals = L.players.filter(p => !p.key).map(p => p.name);
-      put('mv.prefs', { names: locals, deckIds: L.deckIds, target: L.target, tokens: L.tokens });
-      G.state = E.create({ players: L.players, target: L.target, tokens: L.tokens, cards: cards.map(c => ({ id: S.uid(), text: c.text, year: c.year, note: c.note || '', ...(c.img ? { img: c.img } : {}) })) });
-      G.sent.clear(); G.ui = null; loadImages(); persist(); broadcast(); renderGame();
+      put('mv.prefs', { ...readPrefs(), names: locals, deckIds: L.deckIds, target: L.target, tokens: L.tokens });
+      launch(E.create({ players: L.players, target: L.target, tokens: L.tokens, cards: cards.map(c => ({ id: S.uid(), text: c.text, year: c.year, note: c.note || '', ...(c.img ? { img: c.img } : {}) })) }));
+    }
+    function launch(state) {
+      G.state = state;
+      G.sent.clear(); G.ui = null; G.write = null; loadImages(); persist(); broadcast(); renderGame();
     }
     const choice = (label, key, opts) => h('div', { cls: 'field' }, h('label', { for: 's-' + key }, label),
       h('select', { id: 's-' + key, onchange: e => { L[key] = Number(e.target.value); drawInfo(); } }, opts.map(([v, t]) => h('option', { value: String(v), selected: L[key] === v }, t))));
@@ -382,17 +407,18 @@
           link && btn('Link másolása', () => navigator.clipboard.writeText(link).then(() => toast('A link a vágólapon van.'), () => modal('A szoba linkje', h('p', {}, link))), 'white small')),
         link && qr);
     }
-    const el = G.lobbyEl = h('main', { cls: 'page' }, pageHead(G.online ? 'Szoba' : 'Játék egy eszközön', home), room,
-      h('section', {}, h('h2', {}, 'Játékosok'), h('p', { cls: 'muted' }, G.online ? 'Ha ez a képernyő csak az asztal, töröld magad a listából. Akinek nincs telefonja, azt itt add hozzá.' : 'Ebben a sorrendben ültök az asztal körül.'), plist, h('div', { cls: 'row' }, addBtn)),
-      h('section', {}, h('h2', {}, 'Paklik'),
+    const el = G.lobbyEl = h('main', { cls: 'page' }, pageHead(L.team ? 'Csapatos mód' : G.online ? 'Szoba' : 'Játék egy eszközön', home), room,
+      h('section', {}, h('h2', {}, L.team ? 'Csapatok' : 'Játékosok'), h('p', { cls: 'muted' }, L.team ? (G.online ? 'Csapatonként egy telefon lépjen be, a csapat nevével. Akiknek nincs telefonjuk, azokat itt add hozzá.' : 'Az írásnál körbeadjátok az eszközt.') : G.online ? 'Ha ez a képernyő csak az asztal, töröld magad a listából. Akinek nincs telefonja, azt itt add hozzá.' : 'Ebben a sorrendben ültök az asztal körül.'), plist, h('div', { cls: 'row' }, addBtn)),
+      L.team ? h('section', {}, choice('Kártyák csapatonként, körönként', 'perTeam', [1, 2, 3, 4, 5, 6, 8, 10].map(x => [x, String(x)])), info) : null,
+      !L.team && h('section', {}, h('h2', {}, 'Paklik'),
         myDecks.map(deckRow), builtinDecks.map(deckRow), info),
-      h('section', { cls: 'two' },
+      !L.team && h('section', { cls: 'two' },
         choice('Ennyi kártyával lehet nyerni', 'target', [[3, '3 (villámjáték)'], [5, '5'], [7, '7'], [10, '10'], [15, '15']]),
         choice('Zsetonok', 'tokens', [[0, 'Nem kellenek'], [1, 'Fejenként 1'], [2, 'Fejenként 2'], [3, 'Fejenként 3']])),
       h('div', { cls: 'start' }, startBtn));
     G.lobbyPlayers = drawPlayers;
     const y = window.scrollY, was = !!document.querySelector('.start');
-    show(el); drawPlayers();
+    show(el); drawPlayers(); drawInfo();
     if (was) window.scrollTo(0, y);
   }
 
@@ -407,7 +433,7 @@
         if (ci.value.length !== 5) { toast('A szobakód öt betű.'); return ci.focus(); }
         if (!ni.value.trim()) { toast('Írd be a neved.'); return ni.focus(); }
         joinRoom(ci.value, ni.value.trim());
-      } }, h('label', { for: 'jc' }, 'Szobakód'), ci, h('label', { for: 'jn' }, 'A neved'), ni,
+      } }, h('label', { for: 'jc' }, 'Szobakód'), ci, h('label', { for: 'jn' }, 'A neved vagy a csapatod neve'), ni,
         h('button', { type: 'submit', cls: 'btn red big' }, 'Belépek'))));
     (code ? ni : ci).focus();
   }
@@ -441,6 +467,66 @@
     }
     wait();
   }
+
+  /* ---------- csapatos mód: kártyaírás ---------- */
+  function renderWrite(v, owned, off) {
+    const todo = v.unwritten.filter(id => owned.includes(id));
+    let w = G.write;
+    if (w && (w.round !== v.round || !todo.includes(w.pid))) w = G.write = null;
+    const team = id => v.players.find(p => p.id === id);
+    const status = () => {
+      const wait = v.unwritten.filter(id => !owned.includes(id));
+      return wait.length ? `Még ír: ${wait.map(id => team(id).name).join(', ')}` : '';
+    };
+    const connection = () => G.role === 'client' && G.status !== 'open' ? 'Megszakadt a kapcsolat, újra próbálom…' : '';
+    if (w && w.el.isConnected) { w.status.textContent = connection() || status(); return; }
+    const head = h('header', { cls: 'page-head' }, btn('Kilépés', quit, 'ghost small'), h('h1', {}, `${v.round}. kör`));
+    if (w || (todo.length === 1 && G.role === 'client')) return form(team(w ? w.pid : todo[0]));
+    const next = todo.length ? team(todo[0]) : null;
+    show(h('main', { cls: 'page narrow' }, head,
+      next ? h('section', { cls: 'handover', style: { '--pc': next.color } },
+        h('p', {}, off.includes(next.id) ? 'Nincs kapcsolatban, itt is megírhatja:' : 'Most ír:'), h('div', { cls: 'team-name' }, next.name),
+        h('p', {}, owned.length > 1 ? 'A többiek most ne nézzék a képernyőt!' : 'A többiek nem látják, mit írtok.'),
+        btn('Mi vagyunk, írjuk', () => form(next), 'white big'))
+        : h('section', {}, h('h2', {}, 'Kész, elküldtétek a kártyákat.'), h('p', {}, 'Amint mindenki végzett, indul a játék.')),
+      h('p', { role: 'status', cls: 'muted' }, connection() || status()),
+      h('ul', { cls: 'plain players' }, v.players.map(p => h('li', { style: { '--pc': p.color } }, h('span', { cls: 'dot' }), h('span', { cls: 'grow' }, p.name),
+        h('span', { cls: 'muted' }, v.unwritten.includes(p.id) ? 'még ír' : 'kész'))))));
+
+    function form(p) {
+      const old = readDraft();
+      const rows = old && old.pid === p.id && old.round === v.round && old.rows.length === v.perTeam ? old.rows : Array.from({ length: v.perTeam }, () => ({ text: '', year: '', bc: false }));
+      const keep = () => put('mv.draft', { pid: p.id, round: v.round, rows });
+      const ideas = ['pl. Megnyílt a Lánchíd', 'pl. Megjelent az első Shrek-film', 'pl. Összeházasodtak a nagyszüleink'];
+      const fields = rows.map((r, i) => {
+        const text = h('textarea', { id: 'w-t' + i, rows: '2', maxlength: '160', placeholder: ideas[i % ideas.length], oninput: () => { r.text = text.value; keep(); } });
+        const year = h('input', { id: 'w-y' + i, inputmode: 'numeric', maxlength: '5', autocomplete: 'off', oninput: () => { r.year = year.value; keep(); } });
+        text.value = r.text; year.value = r.year;
+        const bc = h('input', { type: 'checkbox', checked: r.bc, onchange: () => { r.bc = bc.checked; keep(); } });
+        return { text, year, el: h('div', { cls: 'sheet' }, h('label', { for: 'w-t' + i }, `${i + 1}. esemény`), text,
+          h('div', { cls: 'two' }, h('div', {}, h('label', { for: 'w-y' + i }, 'Évszám'), year), h('label', { cls: 'check' }, bc, 'időszámításunk előtt'))) };
+      });
+      const line = h('p', { role: 'status', cls: 'muted' }, connection() || status());
+      const el = h('main', { cls: 'page narrow' }, head,
+        h('form', { cls: 'write', style: { '--pc': p.color }, onsubmit: e => {
+          e.preventDefault();
+          for (const [i, r] of rows.entries()) {
+            if (!r.text.trim()) { toast(`Hiányzik a(z) ${i + 1}. esemény szövege.`); return fields[i].text.focus(); }
+            if (!/^\d{1,5}$/.test(r.year.trim())) { toast('Az évszám csak számjegyekből állhat, például 1998.'); return fields[i].year.focus(); }
+          }
+          if (G.role === 'client' && G.status !== 'open') return toast('Most nincs kapcsolat. Várj egy kicsit, és próbáld újra.');
+          G.write = null; put('mv.draft', null); el.remove();
+          act({ type: 'write', pid: p.id, cards: rows.map(r => ({ text: r.text.trim(), year: (r.bc ? -1 : 1) * Number(r.year) })) });
+          if (G.role === 'client') show(h('main', { cls: 'page narrow' }, h('p', { role: 'status' }, 'Kártyák küldése…')));
+        } },
+        h('div', { cls: 'team-name' }, p.name),
+        h('p', {}, 'Olyan eseményeket írjatok, amelyek évszámában biztosak vagytok. Ezeket a többi csapat kapja. Az évszám ne legyen benne a szövegben.'),
+        fields.map(f => f.el), h('button', { type: 'submit', cls: 'btn red big' }, 'Kész, mehet a többieknek')), line);
+      G.write = { pid: p.id, round: v.round, el, status: line };
+      show(el);
+    }
+  }
+  const readDraft = () => { try { return JSON.parse(localStorage.getItem('mv.draft')); } catch { return null; } };
 
   /* ---------- játékasztal ---------- */
   function buildTable() {
@@ -477,6 +563,9 @@
     if (!v) return;
     const owned = G.role === 'host' ? ownedBy(null) : G.owned;
     const off = G.role === 'host' ? offline() : G.offline;
+    if (v.phase === 'write') return renderWrite(v, owned, off);
+    G.write = null;
+    const ended = v.phase === 'over' || v.phase === 'roundend';
     if (!G.ui) G.ui = buildTable();
     const u = G.ui;
     if (!u.root.isConnected) show(u.root);
@@ -488,17 +577,17 @@
     if (v.phase !== 'place') u.draft = null;
     if (u.challenger && !v.undecided.includes(u.challenger)) u.challenger = null;
     u.root.style.setProperty('--pc', me.color);
-    u.root.classList.toggle('done', v.phase === 'over');
+    u.root.classList.toggle('done', ended);
 
-    u.info.textContent = `${v.left} kártya a pakliban`;
+    u.info.textContent = v.team ? `${v.round}. kör, még ${v.left} kártya` : `${v.left} kártya a pakliban`;
     u.net.hidden = G.role === 'host' ? !(G.online && !G.ready) : G.status === 'open';
     u.net.textContent = G.role === 'host' ? (G.netError || 'Szoba újranyitása…') : 'Megszakadt a kapcsolat, újra próbálom…';
 
     /* állás */
     const top = Math.max(...v.players.map(p => p.cards.length));
     u.stand.replaceChildren(...v.players.slice().sort((a, b) => b.cards.length - a.cards.length).map(p =>
-      h('div', { role: 'listitem', cls: 'st' + (p.id === me.id ? ' now' : ''), style: { '--pc': p.color, '--w': Math.min(100, 100 * p.cards.length / v.target) + '%' } },
-        h('span', { cls: 'st-n' }, p.name), h('b', {}, `${p.cards.length}/${v.target}`), h('i', {}))));
+      h('div', { role: 'listitem', cls: 'st' + (p.id === me.id ? ' now' : ''), style: { '--pc': p.color, '--w': Math.min(100, 100 * p.cards.length / (v.target || top)) + '%' } },
+        h('span', { cls: 'st-n' }, p.name), h('b', {}, v.target ? `${p.cards.length}/${v.target}` : String(p.cards.length)), h('i', {}))));
 
     /* székek: a soron lévő mindig alul, a többiek sorrendben körben */
     for (const [id, el] of u.seats) if (!v.players.some(p => p.id === id)) { el.remove(); u.seats.delete(id); }
@@ -530,14 +619,14 @@
     } else if (v.phase === 'place' && u.draft === null) {
       const el = cardEl(c, 'big' + (mine ? ' grab' : '') + (newTurn ? ' deal' : ''));
       if (mine) startDrag(el, c, u);
-      u.center.replaceChildren(el);
-    } else if (v.phase === 'over') u.center.replaceChildren();
+      u.center.replaceChildren(c.by ? h('div', { cls: 'authored' }, el, h('p', { cls: 'note' }, `Írta: ${name(c.by)}. Ők most ne segítsenek!`)) : el);
+    } else if (ended) u.center.replaceChildren();
     else u.center.replaceChildren(h('div', { cls: 'slot' }, h('p', {}, c.text)));
 
     /* a soron lévő idővonala */
     const keep = u.line.scrollLeft;
     const base = v.phase === 'reveal' && v.result.ok ? me.cards.filter(x => x.id !== c.id) : me.cards;
-    const placedAt = v.phase === 'place' ? u.draft : v.phase === 'over' ? null : v.placement;
+    const placedAt = v.phase === 'place' ? u.draft : ended ? null : v.placement;
     const canPick = (v.phase === 'place' && mine) || (v.phase === 'challenge' && u.challenger);
     const kids = [];
     let placedEl = null;
@@ -590,18 +679,20 @@
         else if (G.role === 'host') A.push(btn('Nem várunk, felfedés', () => act({ type: 'reveal' }), 'quiet'));
       }
     } else if (v.phase === 'reveal') {
-      const r = v.result, last = v.left === 0 || v.players.some(p => p.cards.length >= v.target);
+      const r = v.result, last = v.left === 0 || (!v.team && v.players.some(p => p.cards.length >= v.target));
       u.status.replaceChildren(who, h('span', {}, `${r.ok ? 'megtartja a kártyát' : 'nem kap kártyát'}: ${fmtYear(c.year)}.` + (r.exact ? ' Pontos évszám, jár érte a zseton!' : v.guess !== null ? ` A tippje ${fmtYear(v.guess)} volt.` : '')));
-      if (mine || G.role === 'host') A.push(btn(last ? 'Eredmény' : `Következő: ${v.players[(v.turn + 1) % n].name}`, () => act({ type: 'next' }), 'red'));
-    } else u.status.replaceChildren(h('b', {}, 'Vége a játéknak.'));
+      if (mine || G.role === 'host') A.push(btn(last ? (v.team ? 'Kör vége' : 'Eredmény') : `Következő: ${v.players[(v.turn + 1) % n].name}`, () => act({ type: 'next' }), 'red'));
+    } else u.status.replaceChildren(h('b', {}, v.phase === 'over' ? 'Vége a játéknak.' : 'Elfogytak a kártyák.'));
     u.actions.replaceChildren(...A);
 
-    if (v.phase === 'over') {
-      const win = v.winners.map(name);
+    if (ended) {
+      const win = (v.winners || []).map(name);
       const rank = v.players.slice().sort((a, b) => b.cards.length - a.cards.length);
-      u.center.replaceChildren(h('div', { cls: 'over' }, h('h2', {}, win.length > 1 ? `Holtverseny: ${win.join(' és ')}` : `${win[0]} nyert!`),
+      u.center.replaceChildren(h('div', { cls: 'over' }, h('h2', {}, v.phase === 'roundend' ? `${v.round}. kör vége` : win.length > 1 ? `Holtverseny: ${win.join(' és ')}` : `${win[0]} nyert!`),
         h('ol', {}, rank.map(p => h('li', { style: { '--pc': p.color } }, h('span', { cls: 'dot' }), h('span', { cls: 'grow' }, p.name), h('b', {}, `${p.cards.length} kártya`)))),
-        G.role === 'host' ? btn('Új játék', () => { G.state = null; G.ui = null; broadcast(); lobby(); }, 'red') : h('p', {}, 'Új játékot a szoba gazdája indíthat.')));
+        v.phase === 'roundend'
+          ? (G.role === 'host' ? [btn('Új kör, új kártyák', () => act({ type: 'again' }), 'red'), btn('Befejezzük', () => act({ type: 'finish' }), 'ghost')] : h('p', {}, 'A szoba gazdája indít új kört, vagy zárja le a játékot.'))
+          : G.role === 'host' ? btn('Új játék', () => { G.state = null; G.ui = null; broadcast(); lobby(); }, 'red') : h('p', {}, 'Új játékot a szoba gazdája indíthat.')));
     }
 
     function pickGap(g) {

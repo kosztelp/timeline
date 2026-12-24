@@ -108,3 +108,34 @@ test('tömeges bevitel és fájl', () => {
   assert.equal(d.cards.length, 6); assert.equal(d.dropped, 1); assert.equal(d.cards[5].img, undefined);
   assert.throws(() => S.parseDeckFile('{}')); assert.throws(() => S.parseDeckFile('null'));
 });
+
+test('csapatos mód: egyenlő osztás, saját kártyát senki sem kap, több körön át', () => {
+  for (let n = 2; n <= 8; n++) for (let k = 1; k <= 10; k++) for (let rep = 0; rep < 10; rep++) {
+    const players = Array.from({ length: n }, (_, i) => ({ id: 't' + i, name: 'T' + i }));
+    const s = E.createTeams({ players, perTeam: k, starts: players.map((_, i) => card(1000 + i)) });
+    for (let round = 1; round <= 2; round++) {
+      assert.equal(s.phase, 'write');
+      players.forEach((p, i) => {
+        assert.equal(E.act(s, { type: 'write', pid: p.id, cards: [] }), false);
+        assert.ok(E.act(s, { type: 'write', pid: p.id, cards: Array.from({ length: k }, (_, j) => ({ id: `${round}-${i}-${j}`, text: 'x', year: 1234 })) }));
+        if (i < n - 1) assert.equal(E.act(s, { type: 'write', pid: p.id, cards: Array(k).fill(card(1)) }), false);
+        if (i < n - 1) assert.ok(!/1234/.test(JSON.stringify(E.view(s))));
+      });
+      const got = {}, seen = new Set();
+      while (s.phase !== 'roundend') {
+        const me = s.players[s.turn];
+        assert.notEqual(s.current.by, me.id);
+        got[me.id] = (got[me.id] || 0) + 1; seen.add(s.current.id);
+        assert.ok(!/1234/.test(JSON.stringify(E.view(s).current)));
+        assert.ok(E.act(s, { type: 'place', pid: me.id, gap: 0 }));
+        assert.equal(s.phase, 'reveal');
+        E.act(s, { type: 'next' });
+      }
+      assert.equal(seen.size, n * k);
+      assert.ok(players.every(p => got[p.id] === k));
+      if (round === 1) assert.ok(E.act(s, { type: 'again' }));
+    }
+    assert.ok(E.act(s, { type: 'finish' }));
+    assert.equal(s.phase, 'over');
+  }
+});

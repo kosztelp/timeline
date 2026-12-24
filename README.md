@@ -4,6 +4,7 @@ Idővonalas társasjáték a böngészőben: a soron lévő játékos behúzza a
 
 - **Egy eszközön:** körbeadva, telefon nélkül. Az `index.html` megnyitásával internet nélkül is megy.
 - **Szobakóddal:** mindenki a saját telefonján vagy gépén. A két mód keverhető: a szobához telefon nélküli játékos is adható.
+- **Csapatos mód:** a csapatok játék közben írják a kártyákat, és mindenki csak a többiekét kapja. Nem kell előkészület, körönként újakkal folytatható.
 - **Kész paklik:** világtörténelem, magyar történelem, tudomány, kultúra, sport.
 - **Pakliszerkesztő:** saját események képpel, tömeges beillesztés, mentés fájlba és betöltés fájlból.
 
