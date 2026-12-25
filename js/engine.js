@@ -24,13 +24,13 @@
     cards.splice(i, 0, card);
   }
 
-  function create({ players, cards, target = 10, tokens = 2, rng = Math.random }) {
+  function create({ players, cards, target = 10, tokens = 2, tolerance = 0, rng = Math.random }) {
     if (!players.length) throw new Error('Legalább egy játékos kell.');
     if (cards.length < players.length + 1) throw new Error('Kevés a kártya ennyi játékoshoz.');
     const deck = shuffle(cards, rng);
     return {
       players: players.map(p => ({ id: p.id, name: p.name, color: p.color, tokens, cards: [deck.pop()] })),
-      target, tokensOn: tokens > 0,
+      target, tokensOn: tokens > 0, tolerance,
       current: deck.pop(), deck,
       turn: 0, phase: 'place',
       placement: null, guess: null, challenges: [], passes: [],
@@ -108,7 +108,7 @@
     const me = active(s), card = s.current;
     const ok = fits(me.cards, s.placement, card.year);
     const thief = ok ? null : s.challenges.find(c => fits(me.cards, c.gap, card.year));
-    const exact = s.guess !== null && s.guess === card.year;
+    const exact = s.guess !== null && Math.abs(s.guess - card.year) <= (s.tolerance || 0);
     if (exact) me.tokens = Math.min(MAX_TOKENS, me.tokens + 1);
     if (ok) me.cards.splice(s.placement, 0, card);
     else if (thief) insertSorted(byId(s, thief.pid).cards, card);
@@ -195,7 +195,7 @@
     return {
       players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, tokens: p.tokens, cards: p.cards.map(c => strip(c)) })),
       team: s.mode === 'team', round: s.round, perTeam: s.perTeam, unwritten: unwritten(s),
-      target: s.target, tokensOn: s.tokensOn, turn: s.turn, phase: s.phase,
+      target: s.target, tokensOn: s.tokensOn, tolerance: s.tolerance || 0, turn: s.turn, phase: s.phase,
       current: s.current && strip(s.current, s.phase !== 'reveal'),
       left: s.deck.length, placement: s.placement,
       guess: s.phase === 'reveal' ? s.guess : null,

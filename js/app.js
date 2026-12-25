@@ -114,7 +114,7 @@
       h('ul', {},
         h('li', {}, 'Egy zsetonért másik kártyát kérhetsz a saját körödben.'),
         h('li', {}, 'Egy zsetonért vitathatod más lerakását: megmutatod, szerinted hová való. Ha ő tévedett és te eltaláltad, tiéd a kártya. A zseton mindenképp elfogy.'),
-        h('li', {}, `Ha lerakáskor a pontos évszámot is eltalálod, kapsz egy zsetont. Legfeljebb ${E.MAX_TOKENS} lehet nálad.`)),
+        h('li', {}, `Ha lerakáskor az évszámot is eltalálod, kapsz egy zsetont. Az indításnál beállítható, hány évet lehet tévedni. Legfeljebb ${E.MAX_TOKENS} lehet nálad.`)),
       h('h3', {}, 'Dalok (Spotify)'),
       h('p', {}, 'A „Zene” pakli kártyáin QR-kód van. Olvassátok be a telefon kamerájával, vagy koppintsatok a lejátszógombra, és a Spotify elindítja a dalt. A cím és az évszám a játékban csak felfedéskor látszik.'),
       h('p', {}, 'A Spotify viszont kiírja az előadót és a címet, ezért az olvassa be a kódot, aki épp nem tippel. Az számít, melyik évben jelent meg először a dal.'),
@@ -256,7 +256,7 @@
     const pr = readPrefs();
     const known = (pr.deckIds || []).filter(id => allDecks().some(d => d.id === id));
     G = { role: 'host', online, code: online ? N.newCode() : null, ready: false, state: null, sent: new Map(),
-      lobby: { players: [], deckIds: deckIds || (known.length ? known : [builtinDecks[0].id]), target: pr.target || 10, tokens: pr.tokens ?? 2, team, perTeam: pr.perTeam || 3 } };
+      lobby: { players: [], deckIds: deckIds || (known.length ? known : [builtinDecks[0].id]), target: pr.target || 10, tokens: pr.tokens ?? 2, tolerance: pr.tolerance ?? 0, team, perTeam: pr.perTeam || 3 } };
     const saved = (team ? pr.teamNames : pr.names) || [];
     const names = online ? [saved[0] || ''] : (saved.length > 1 ? saved : ['', '']);
     for (const n of names.slice(0, MAX_PLAYERS)) G.lobby.players.push(newPlayer(n));
@@ -401,15 +401,16 @@
       if (cards.length < L.players.length + 1) return toast(`Ennyi játékoshoz legalább ${L.players.length + 1} kártya kell. Válassz még paklit.`);
       L.players.forEach((p, i) => { if (!p.name) p.name = `${i + 1}. játékos`; });
       const locals = L.players.filter(p => !p.key).map(p => p.name);
-      put('mv.prefs', { ...readPrefs(), names: locals, deckIds: L.deckIds, target: L.target, tokens: L.tokens });
-      launch(E.create({ players: L.players, target: L.target, tokens: L.tokens, cards: cards.map(c => ({ id: S.uid(), text: c.text, year: c.year, note: c.note || '', ...(c.img ? { img: c.img } : {}), ...(c.song ? { song: c.song } : {}) })) }));
+      put('mv.prefs', { ...readPrefs(), names: locals, deckIds: L.deckIds, target: L.target, tokens: L.tokens, tolerance: L.tolerance });
+      launch(E.create({ players: L.players, target: L.target, tokens: L.tokens, tolerance: L.tolerance, cards: cards.map(c => ({ id: S.uid(), text: c.text, year: c.year, note: c.note || '', ...(c.img ? { img: c.img } : {}), ...(c.song ? { song: c.song } : {}) })) }));
     }
     function launch(state) {
       G.state = state;
       G.sent.clear(); G.ui = null; G.write = null; loadImages(); persist(); broadcast(); renderGame();
     }
     const choice = (label, key, opts) => h('div', { cls: 'field' }, h('label', { for: 's-' + key }, label),
-      h('select', { id: 's-' + key, onchange: e => { L[key] = Number(e.target.value); drawInfo(); } }, opts.map(([v, t]) => h('option', { value: String(v), selected: L[key] === v }, t))));
+      h('select', { id: 's-' + key, onchange: e => { L[key] = Number(e.target.value); drawInfo(); syncTol(); } }, opts.map(([v, t]) => h('option', { value: String(v), selected: L[key] === v }, t))));
+    const syncTol = () => { const e = G.lobbyEl?.querySelector('#s-tolerance'); if (e) e.disabled = !L.tokens; };
     const deckRow = d => h('label', { cls: 'pick' }, h('input', { type: 'checkbox', checked: L.deckIds.includes(d.id), onchange: e => {
       L.deckIds = e.target.checked ? [...L.deckIds, d.id] : L.deckIds.filter(x => x !== d.id); drawInfo();
     } }), h('span', { cls: 'grow' }, d.name), h('span', { cls: 'muted' }, String(d.cards.length)));
@@ -431,11 +432,13 @@
         myDecks.map(deckRow), builtinDecks.map(deckRow), info),
       !L.team && h('section', { cls: 'two' },
         choice('Ennyi kártyával lehet nyerni', 'target', [[3, '3 (villámjáték)'], [5, '5'], [7, '7'], [10, '10'], [15, '15']]),
-        choice('Zsetonok', 'tokens', [[0, 'Nem kellenek'], [1, 'Fejenként 1'], [2, 'Fejenként 2'], [3, 'Fejenként 3']])),
+        choice('Zsetonok', 'tokens', [[0, 'Nem kellenek'], [1, 'Fejenként 1'], [2, 'Fejenként 2'], [3, 'Fejenként 3']]),
+        choice('Évszámtippnél ennyit lehet tévedni', 'tolerance', [[0, 'Semennyit, pontos év kell'], ...[1, 2, 3, 5, 10].map(x => [x, `±${x} év`])]),
+        h('p', { cls: 'muted' }, 'Aki lerakáskor ezen belül tippeli meg az évet, kap egy zsetont. Zseton nélkül nincs évszámtipp.')),
       h('div', { cls: 'start' }, startBtn));
     G.lobbyPlayers = drawPlayers;
     const y = window.scrollY, was = !!document.querySelector('.start');
-    show(el); drawPlayers(); drawInfo();
+    show(el); drawPlayers(); drawInfo(); syncTol();
     if (was) window.scrollTo(0, y);
   }
 
@@ -683,7 +686,7 @@
       if (mine) {
         if (u.draft !== null) {
           const inp = v.tokensOn && h('input', { id: 'guess', inputmode: 'numeric', maxlength: '6', placeholder: 'pl. 1969', value: u.guess, oninput: e => { u.guess = e.target.value; } });
-          if (inp) A.push(h('label', { cls: 'guess', for: 'guess' }, h('span', {}, 'Pontos év?'), inp, h('span', { cls: 'bonus', title: 'Ha eltalálod, kapsz egy zsetont' }, '+1', tokens(1))));
+          if (inp) A.push(h('label', { cls: 'guess', for: 'guess' }, h('span', {}, v.tolerance ? `Év (±${v.tolerance})?` : 'Pontos év?'), inp, h('span', { cls: 'bonus', title: 'Ha eltalálod, kapsz egy zsetont' }, '+1', tokens(1))));
           A.push(btn('Ide teszem', () => {
             const t = u.guess.trim();
             act({ type: 'place', pid: me.id, gap: u.draft, guess: /^-?\d{1,5}$/.test(t) ? Number(t) : null });
@@ -703,7 +706,7 @@
       }
     } else if (v.phase === 'reveal') {
       const r = v.result, last = v.left === 0 || (!v.team && v.players.some(p => p.cards.length >= v.target));
-      u.status.replaceChildren(who, h('span', {}, `${r.ok ? 'megtartja a kártyát' : 'nem kap kártyát'}: ${fmtYear(c.year)}.` + (r.exact ? ' Pontos évszám, jár érte a zseton!' : v.guess !== null ? ` A tippje ${fmtYear(v.guess)} volt.` : '')));
+      u.status.replaceChildren(who, h('span', {}, `${r.ok ? 'megtartja a kártyát' : 'nem kap kártyát'}: ${fmtYear(c.year)}.` + (r.exact ? (v.guess === c.year ? ' Pontos évszám' : ` A tippje ${fmtYear(v.guess)}, ez belefér`) + ', jár érte a zseton!' : v.guess !== null ? ` A tippje ${fmtYear(v.guess)} volt.` : '')));
       if (mine || G.role === 'host') A.push(btn(last ? (v.team ? 'Kör vége' : 'Eredmény') : `Következő: ${v.players[(v.turn + 1) % n].name}`, () => act({ type: 'next' }), 'red'));
     } else u.status.replaceChildren(h('b', {}, v.phase === 'over' ? 'Vége a játéknak.' : 'Elfogytak a kártyák.'));
     u.actions.replaceChildren(...A);

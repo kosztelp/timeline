@@ -7,6 +7,7 @@ Idővonalas társasjáték a böngészőben: a soron lévő játékos behúzza a
 - **Csapatos mód:** a csapatok játék közben írják a kártyákat, és mindenki csak a többiekét kapja. Nem kell előkészület, körönként újakkal folytatható.
 - **Kész paklik:** világtörténelem, magyar történelem, tudomány, kultúra, sport.
 - **Dalok:** a „Zene (Spotify)” pakli kártyáin QR-kód és lejátszógomb van, a cím a felfedésig rejtve marad. Saját dal Spotify-linkkel adható hozzá. A hanghoz Spotify és internet kell.
+- **Évszámtipp:** indításkor beállítható, hány évet lehet tévedni (pontos évtől ±10 évig).
 - **Pakliszerkesztő:** saját események képpel, tömeges beillesztés, mentés fájlba és betöltés fájlból.
 
 A saját paklik abban a böngészőben maradnak meg, ahol készültek. Másik gépre a „Letöltés” gombbal vihetők át.

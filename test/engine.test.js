@@ -157,3 +157,13 @@ test('Spotify-linkek felismerése', () => {
   assert.deepEqual([r.cards.length, r.cards[0].year, r.cards[0].text, r.cards[0].song, r.bad.length], [1, 1987, 'Rick Astley: Never Gonna Give You Up', id, 1]);
   assert.equal(S.parseDeckFile(S.deckFile({ name: 'x', cards: r.cards })).cards[0].song, id);
 });
+
+test('évszámtipp: a beállított tűrésen belül jár a zseton', () => {
+  for (const [tolerance, guess, jar] of [[0, 1200, 1], [0, 1201, 0], [3, 1203, 1], [3, 1197, 1], [3, 1204, 0], [3, 1196, 0], [3, null, 0], [undefined, 1201, 0]]) {
+    const s = game({ tolerance });
+    E.act(s, { type: 'place', pid: 'a', gap: 1, guess });
+    if (s.phase !== 'reveal') E.act(s, { type: 'reveal' });
+    assert.equal(s.phase, 'reveal');
+    assert.equal(s.players[0].tokens, 2 + jar, `${tolerance} ${guess}`);
+  }
+});
