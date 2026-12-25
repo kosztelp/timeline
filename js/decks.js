@@ -242,12 +242,60 @@
 2021|Milák Kristóf olimpiai bajnok 200 pillangón
 2022|Messi világbajnok lesz Argentínával
 2024|Párizs harmadszor rendez nyári olimpiát`],
+    /* Dalok: az év az első megjelenés éve, a harmadik oszlop a Spotify-azonosító. */
+    zene: ['Zene (Spotify)', `
+1957|Elvis Presley: Jailhouse Rock|4gphxUgq0JSFv2BCLhNDiE
+1961|Ben E. King: Stand By Me|3SdTKo2uVsxFblQjpScoHy
+1967|Aretha Franklin: Respect|7s25THrKz86DM225dOYwnr
+1969|Omega: Gyöngyhajú lány|6FY7ir6yRahEgQn0mEq73N
+1970|Simon & Garfunkel: Bridge Over Troubled Water|6l8EbYRtQMgKOyc1gcDHF9
+1971|Led Zeppelin: Stairway to Heaven|5CQ30WqJwcep0pYcV4AMNc
+1973|Dolly Parton: Jolene|2SpEHTbUuebeLkgs9QB7Ue
+1975|Queen: Bohemian Rhapsody|2JiDi0qAXsPwhPqA2qaKGt
+1977|Fleetwood Mac: Dreams|0ofHAoxe9vBkTCp2UQIavz
+1978|Gloria Gaynor: I Will Survive|29MVHxUqkpG2vGhMTokBGl
+1979|Pink Floyd: Another Brick in the Wall, Pt. 2|4gMgiXfqyzZLMhsksGmbQV
+1980|AC/DC: Back In Black|08mG3Y1vljYA6bvDt4Wqkj
+1980|Hungária: Csókkirály|6BhnmtjXMMaMjU1ddqY4jJ
+1981|Journey: Don’t Stop Believin’|77NNZQSqzLNqh2A9JhLRkg
+1982|Survivor: Eye of the Tiger|2HHtWyy5CgaQbC7XSoOb0e
+1982|Michael Jackson: Thriller|2LlQb7Uoj1kKyGhlkBf9aC
+1983|Eurythmics: Sweet Dreams (Are Made of This)|1TfqLAPs4K3s2rJMoCokcS
+1984|Wham!: Last Christmas|2FRnf9qhLbvw8fu4IBXx78
+1985|Kate Bush: Running Up That Hill|1PtQJZVZIdWIYdARpZRDFO
+1986|Europe: The Final Countdown|3MrRksHupTVEQ7YbA0FsZK
+1987|Rick Astley: Never Gonna Give You Up|4PTG3Z6ehGkBFwjybzWkR8
+1989|Madonna: Like a Prayer|2v7ywbUzCgcVohHaKUcacV
+1992|Whitney Houston: I Will Always Love You|4eHbdreAnSOrDDsFfc4Fpm
+1993|Haddaway: What Is Love|7JkZ2hQdDonRURJjlMuh8q
+1994|Mariah Carey: All I Want for Christmas Is You|0bYg9bo50gSsH3LtXe2SQn
+1995|Coolio: Gangsta’s Paradise|1DIXPcTDzTj8ZMHt3PDt8p
+1997|Céline Dion: My Heart Will Go On|33LC84JgLvK2KuW43MfaNq
+1998|Britney Spears: ...Baby One More Time|3MjUtNVVq3C8Fn0MP3zhXa
+1999|Lou Bega: Mambo No. 5|6x4tKaOzfNJpEJHySoiJcs
+2001|Kylie Minogue: Can’t Get You out of My Head|3E7ZwUMJFqpsDOJzEkBrQ7
+2003|OutKast: Hey Ya!|2PpruBYCo4H7WOBJ7Q2EwM
+2003|O-Zone: Dragostea din tei|52Zr0sinhWTCRrQhRRY4EP
+2006|Shakira: Hips Don’t Lie|3d0WouFnFmr0K3kjeza3fF
+2008|Coldplay: Viva La Vida|1mea3bSkSGXuIRvnydlB5b
+2009|Kesha: TiK ToK|0HPD5WQqrq7wPWR7P7Dw1i
+2010|Adele: Rolling in the Deep|1c8gk2PeTE04A1pIDH9YMk
+2013|Pharrell Williams: Happy|60nZcImufyMA1MKQY3dcCH
+2014|Mark Ronson és Bruno Mars: Uptown Funk|32OlwWuMpZ6b0aN2RZOeMS
+2015|Adele: Hello|62PaSfnXSMyLshYJrlTuL3
+2016|Justin Timberlake: Can’t Stop the Feeling!|1WkMMavIMc4JZ8cfMmxHkI
+2017|Ed Sheeran: Shape of You|7qiZfU4dY1lWllzX7mPBI3
+2019|Tones And I: Dance Monkey|2XU0oxnq2qxCpomAAuJY8K
+2021|Adele: Easy On Me|0gplL1WMoJ6iYaPgMCL0gX
+2022|Harry Styles: As It Was|4Dvkj6JhhA12EX05fT7y2e
+2023|Miley Cyrus: Flowers|7DSAEUvxU8FajXtRloy8M0
+2024|ROSÉ és Bruno Mars: APT.|5vNRhkKd0yEAg8suGBpjeY`],
   };
   const decks = Object.entries(raw).map(([id, [name, text]]) => ({
     id: 'b-' + id, name, builtin: true,
     cards: text.trim().split('\n').map((line, i) => {
-      const cut = line.indexOf('|');
-      return { id: `b-${id}-${i}`, year: Number(line.slice(0, cut)), text: line.slice(cut + 1) };
+      const [year, text, song] = line.split('|');
+      return { id: `b-${id}-${i}`, year: Number(year), text, ...(song ? { song } : {}) };
     }),
   }));
   if (typeof module !== 'undefined' && module.exports) module.exports = decks;

@@ -47,9 +47,20 @@
     const k = Math.min(1, Math.max(0, (y - a) / (b - a)));
     return `hsl(${ha + (hb - ha) * k} 70% 34%)`;
   }
+  const songUrl = id => S.songId(id) ? 'https://open.spotify.com/track/' + S.songId(id) : null;
+  function qrEl(text, label) {
+    const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+    const el = h('div', { cls: 'qr', role: 'img', 'aria-label': label });
+    el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 12, scalable: true });
+    return el;
+  }
+  const songLink = (id, cls = '') => h('a', { cls: 'btn play ' + cls, href: songUrl(id), target: '_blank', rel: 'noopener noreferrer' }, 'Lejátszás a Spotifyban');
+  /* A rejtett kártya alá: ki írta, és dalnál a lejátszógomb. */
+  const withExtras = (el, c, by) => c.by || c.song ? h('div', { cls: 'authored' }, el, c.song && songUrl(c.song) && songLink(c.song), c.by && h('p', { cls: 'note' }, by)) : el;
   const imgs = new Map();
   function cardEl(c, cls = '') {
     const known = c.year !== undefined;
+    if (!known && c.song && songUrl(c.song) && /\bbig\b/.test(cls)) return h('div', { cls: `card ${cls} secret song` }, qrEl(songUrl(c.song), 'QR-kód a dalhoz'), h('div', { cls: 'txt' }, c.text));
     return h('div', { cls: `card ${cls} ${known ? '' : 'secret'}`, style: known ? { '--era': era(c.year) } : {} },
       h('div', { cls: 'year' }, known ? fmtYear(c.year) : '?'),
       c.hasImg && imgs.has(c.id) && h('img', { src: imgs.get(c.id), alt: '', draggable: false }),
@@ -104,6 +115,9 @@
         h('li', {}, 'Egy zsetonért másik kártyát kérhetsz a saját körödben.'),
         h('li', {}, 'Egy zsetonért vitathatod más lerakását: megmutatod, szerinted hová való. Ha ő tévedett és te eltaláltad, tiéd a kártya. A zseton mindenképp elfogy.'),
         h('li', {}, `Ha lerakáskor a pontos évszámot is eltalálod, kapsz egy zsetont. Legfeljebb ${E.MAX_TOKENS} lehet nálad.`)),
+      h('h3', {}, 'Dalok (Spotify)'),
+      h('p', {}, 'A „Zene” pakli kártyáin QR-kód van. Olvassátok be a telefon kamerájával, vagy koppintsatok a lejátszógombra, és a Spotify elindítja a dalt. A cím és az évszám a játékban csak felfedéskor látszik.'),
+      h('p', {}, 'A Spotify viszont kiírja az előadót és a címet, ezért az olvassa be a kódot, aki épp nem tippel. Az számít, melyik évben jelent meg először a dal.'),
       h('h3', {}, 'Csapatos mód'),
       h('p', {}, 'Minden csapat ugyanannyi eseményt ír, titokban. A játék ezeket a többi csapatnak osztja ki, a sajátját senki sem kapja meg. Zseton és vitatás nincs: lerakáskor rögtön kiderül, talált-e. A kör végén írhattok új kártyákat, vagy befejezhetitek. A legtöbb kártya nyer.')));
   }
@@ -158,6 +172,7 @@
     const year = h('input', { id: 'cyear', inputmode: 'numeric', maxlength: '5', placeholder: 'pl. 1998' });
     const bc = h('input', { type: 'checkbox', id: 'cbc' });
     const note = h('input', { id: 'cnote', maxlength: '300', placeholder: 'Felfedéskor jelenik meg' });
+    const song = h('input', { id: 'csong', maxlength: '300', autocomplete: 'off', placeholder: 'https://open.spotify.com/track/…' });
     const preview = h('div', { cls: 'img-prev' });
     const pick = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
       const f = pick.files[0]; pick.value = '';
@@ -173,7 +188,7 @@
     const cancel = btn('Mégsem', () => load(null), 'ghost');
     function load(c) {
       editing = c; img = c?.img || null;
-      text.value = c?.text || ''; year.value = c ? Math.abs(c.year) : ''; bc.checked = c ? c.year < 0 : false; note.value = c?.note || '';
+      text.value = c?.text || ''; year.value = c ? Math.abs(c.year) : ''; bc.checked = c ? c.year < 0 : false; note.value = c?.note || ''; song.value = c?.song ? songUrl(c.song) : '';
       submit.textContent = c ? 'Módosítás mentése' : 'Kártya hozzáadása';
       cancel.hidden = !c; drawImg();
       if (c) { form.scrollIntoView({ block: 'center' }); text.focus(); }
@@ -183,7 +198,8 @@
       const y = year.value.trim();
       if (!text.value.trim()) { toast('Írd be, mi történt.'); return text.focus(); }
       if (!/^\d{1,5}$/.test(y)) { toast('Az évszám csak számjegyekből állhat, például 1998.'); return year.focus(); }
-      const c = S.cleanCard({ text: text.value, year: bc.checked ? -Number(y) : Number(y), note: note.value, img });
+      if (song.value.trim() && !S.songId(song.value)) { toast(BAD_SONG); return song.focus(); }
+      const c = S.cleanCard({ song: song.value, text: text.value, year: bc.checked ? -Number(y) : Number(y), note: note.value, img });
       if (editing) deck.cards[deck.cards.indexOf(editing)] = c; else deck.cards.push(c);
       await commit(); load(null); draw(); text.focus();
     } },
@@ -192,19 +208,21 @@
         h('div', {}, h('label', { for: 'cyear' }, 'Évszám'), year),
         h('label', { cls: 'check' }, bc, 'időszámításunk előtt')),
       h('label', { for: 'cnote' }, 'Megjegyzés (nem kötelező)'), note,
+      h('label', { for: 'csong' }, 'Spotify-link, ha dal (nem kötelező)'), song,
+      h('p', { cls: 'muted' }, 'Dalnál az eseményhez az előadót és a címet írd. Ezt a játékosok csak felfedéskor látják, addig QR-kód van a kártyán.'),
       preview, pick, h('div', { cls: 'row' }, submit, cancel));
     function draw() {
       count.textContent = `Kártyák a pakliban: ${deck.cards.length}`;
       const sorted = deck.cards.slice().sort((a, b) => a.year - b.year);
       list.replaceChildren(...(sorted.length ? sorted.map(c => h('li', { cls: 'card-line', style: { '--era': era(c.year) } },
-        h('b', {}, fmtYear(c.year)), c.img ? h('img', { src: c.img, alt: '' }) : null, h('span', {}, c.text),
+        h('b', {}, fmtYear(c.year)), c.img ? h('img', { src: c.img, alt: '' }) : null, h('span', {}, c.text, c.song && h('small', { cls: 'muted' }, ' (dal)')),
         h('div', { cls: 'row' }, btn('Szerkesztés', () => load(c), 'ghost small'),
           btn('Törlés', async () => { deck.cards.splice(deck.cards.indexOf(c), 1); if (editing === c) load(null); await commit(); draw(); }, 'ghost small', { 'aria-label': 'Törlés: ' + c.text }))))
         : [h('li', { cls: 'muted' }, 'Még üres. Az első kártyát fent tudod hozzáadni.')]));
     }
     function bulk() {
       const ta = h('textarea', { rows: '9', 'aria-label': 'Események soronként', placeholder: '1998; Megszületett Anna\n2010; Beköltöztünk a házba' });
-      modal('Több kártya egyszerre', h('div', {}, h('p', {}, 'Soronként egy esemény: évszám, pontosvessző, szöveg. Excelből két oszlopot is bemásolhatsz.'), ta),
+      modal('Több kártya egyszerre', h('div', {}, h('p', {}, 'Soronként egy esemény: évszám, pontosvessző, szöveg. Excelből két oszlopot is bemásolhatsz. Dalnál a sor végére tedd oda a Spotify-linket.'), ta),
         [['Mégsem', null, 'ghost'], ['Hozzáadom', async () => {
           const { cards, bad } = S.parseLines(ta.value);
           deck.cards.push(...cards); if (cards.length) await commit(); draw();
@@ -294,7 +312,7 @@
     const mine = ownedBy(key);
     if (a.type === 'write') {
       if (!Array.isArray(a.cards) || a.cards.length > 20) return;
-      a = { type: 'write', pid: a.pid, cards: a.cards.map(c => S.cleanCard({ text: c?.text, year: c?.year })).filter(Boolean) };
+      a = { type: 'write', pid: a.pid, cards: a.cards.map(c => S.cleanCard({ text: c?.text, year: c?.year, song: c?.song })).filter(Boolean) };
     }
     if (['reveal', 'again', 'finish'].includes(a.type) ? key !== null : a.type === 'next' ? key && !mine.includes(s.players[s.turn].id) : !mine.includes(a.pid)) return;
     if (!E.act(s, a)) return;
@@ -375,7 +393,7 @@
         if (L.players.length < 2) return toast('A csapatos módhoz legalább két csapat kell.');
         L.players.forEach((p, i) => { if (!p.name) p.name = `${i + 1}. csapat`; });
         put('mv.prefs', { ...readPrefs(), teamNames: L.players.filter(p => !p.key).map(p => p.name), perTeam: L.perTeam });
-        const starts = E.shuffle(builtinDecks.flatMap(d => d.cards), Math.random).slice(0, L.players.length);
+        const starts = E.shuffle(builtinDecks.flatMap(d => d.cards).filter(c => !c.song), Math.random).slice(0, L.players.length);
         return launch(E.createTeams({ players: L.players, perTeam: L.perTeam, starts: starts.map(c => ({ ...c, id: S.uid() })) }));
       }
       const cards = pool();
@@ -384,7 +402,7 @@
       L.players.forEach((p, i) => { if (!p.name) p.name = `${i + 1}. játékos`; });
       const locals = L.players.filter(p => !p.key).map(p => p.name);
       put('mv.prefs', { ...readPrefs(), names: locals, deckIds: L.deckIds, target: L.target, tokens: L.tokens });
-      launch(E.create({ players: L.players, target: L.target, tokens: L.tokens, cards: cards.map(c => ({ id: S.uid(), text: c.text, year: c.year, note: c.note || '', ...(c.img ? { img: c.img } : {}) })) }));
+      launch(E.create({ players: L.players, target: L.target, tokens: L.tokens, cards: cards.map(c => ({ id: S.uid(), text: c.text, year: c.year, note: c.note || '', ...(c.img ? { img: c.img } : {}), ...(c.song ? { song: c.song } : {}) })) }));
     }
     function launch(state) {
       G.state = state;
@@ -399,8 +417,7 @@
     let room = null;
     if (G.online) {
       const link = canShareLink ? location.href.split(/[?#]/)[0] + '?szoba=' + G.code : null;
-      const qr = h('div', { cls: 'qr' });
-      if (link) { const q = window.qrcode(0, 'M'); q.addData(link); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); }
+      const qr = link && qrEl(link, 'QR-kód a belépéshez');
       room = h('section', { cls: 'room cloth' },
         h('div', { cls: 'grow' }, h('p', {}, 'Szobakód'), h('div', { cls: 'code' }, G.code),
           h('p', {}, G.netError || (G.ready ? 'A többiek a „Csatlakozás kóddal” gombbal lépnek be.' + (link ? ' Vagy olvassák be a képet a telefonjukkal.' : '') : 'Szoba megnyitása…')),
@@ -468,6 +485,8 @@
     wait();
   }
 
+  const BAD_SONG = 'Ez nem egy dal linkje. A Spotifyban a dalnál: Megosztás, majd Dal linkjének másolása.';
+
   /* ---------- csapatos mód: kártyaírás ---------- */
   function renderWrite(v, owned, off) {
     const todo = v.unwritten.filter(id => owned.includes(id));
@@ -495,16 +514,18 @@
 
     function form(p) {
       const old = readDraft();
-      const rows = old && old.pid === p.id && old.round === v.round && old.rows.length === v.perTeam ? old.rows : Array.from({ length: v.perTeam }, () => ({ text: '', year: '', bc: false }));
+      const rows = old && old.pid === p.id && old.round === v.round && old.rows.length === v.perTeam ? old.rows : Array.from({ length: v.perTeam }, () => ({ text: '', year: '', bc: false, song: '' }));
       const keep = () => put('mv.draft', { pid: p.id, round: v.round, rows });
       const ideas = ['pl. Megnyílt a Lánchíd', 'pl. Megjelent az első Shrek-film', 'pl. Összeházasodtak a nagyszüleink'];
       const fields = rows.map((r, i) => {
         const text = h('textarea', { id: 'w-t' + i, rows: '2', maxlength: '160', placeholder: ideas[i % ideas.length], oninput: () => { r.text = text.value; keep(); } });
         const year = h('input', { id: 'w-y' + i, inputmode: 'numeric', maxlength: '5', autocomplete: 'off', oninput: () => { r.year = year.value; keep(); } });
-        text.value = r.text; year.value = r.year;
+        const song = h('input', { id: 'w-s' + i, maxlength: '300', autocomplete: 'off', placeholder: 'https://open.spotify.com/track/…', oninput: () => { r.song = song.value; keep(); } });
+        text.value = r.text; year.value = r.year; song.value = r.song || '';
         const bc = h('input', { type: 'checkbox', checked: r.bc, onchange: () => { r.bc = bc.checked; keep(); } });
-        return { text, year, el: h('div', { cls: 'sheet' }, h('label', { for: 'w-t' + i }, `${i + 1}. esemény`), text,
-          h('div', { cls: 'two' }, h('div', {}, h('label', { for: 'w-y' + i }, 'Évszám'), year), h('label', { cls: 'check' }, bc, 'időszámításunk előtt'))) };
+        return { text, year, song, el: h('div', { cls: 'sheet' }, h('label', { for: 'w-t' + i }, `${i + 1}. esemény`), text,
+          h('div', { cls: 'two' }, h('div', {}, h('label', { for: 'w-y' + i }, 'Évszám'), year), h('label', { cls: 'check' }, bc, 'időszámításunk előtt')),
+          h('label', { for: 'w-s' + i }, 'Spotify-link, ha dal (nem kötelező)'), song) };
       });
       const line = h('p', { role: 'status', cls: 'muted' }, connection() || status());
       const el = h('main', { cls: 'page narrow' }, head,
@@ -513,10 +534,11 @@
           for (const [i, r] of rows.entries()) {
             if (!r.text.trim()) { toast(`Hiányzik a(z) ${i + 1}. esemény szövege.`); return fields[i].text.focus(); }
             if (!/^\d{1,5}$/.test(r.year.trim())) { toast('Az évszám csak számjegyekből állhat, például 1998.'); return fields[i].year.focus(); }
+            if ((r.song || '').trim() && !S.songId(r.song)) { toast(BAD_SONG); return fields[i].song.focus(); }
           }
           if (G.role === 'client' && G.status !== 'open') return toast('Most nincs kapcsolat. Várj egy kicsit, és próbáld újra.');
           G.write = null; put('mv.draft', null); el.remove();
-          act({ type: 'write', pid: p.id, cards: rows.map(r => ({ text: r.text.trim(), year: (r.bc ? -1 : 1) * Number(r.year) })) });
+          act({ type: 'write', pid: p.id, cards: rows.map(r => ({ song: r.song || '', text: r.text.trim(), year: (r.bc ? -1 : 1) * Number(r.year) })) });
           if (G.role === 'client') show(h('main', { cls: 'page narrow' }, h('p', { role: 'status' }, 'Kártyák küldése…')));
         } },
         h('div', { cls: 'team-name' }, p.name),
@@ -553,7 +575,7 @@
     modal(`${p.name} idővonala`, h('div', { cls: 'mini-line' }, p.cards.map(c => cardEl(c))));
   }
   function detail(c) {
-    modal(fmtYear(c.year), h('div', { cls: 'detail' }, c.hasImg && imgs.has(c.id) && h('img', { src: imgs.get(c.id), alt: '' }), h('p', {}, c.text), c.note && h('p', { cls: 'muted' }, c.note)));
+    modal(fmtYear(c.year), h('div', { cls: 'detail' }, c.hasImg && imgs.has(c.id) && h('img', { src: imgs.get(c.id), alt: '' }), h('p', {}, c.text), c.note && h('p', { cls: 'muted' }, c.note), c.song && songUrl(c.song) && songLink(c.song)));
   }
 
   function renderGame() {
@@ -619,8 +641,9 @@
     } else if (v.phase === 'place' && u.draft === null) {
       const el = cardEl(c, 'big' + (mine ? ' grab' : '') + (newTurn ? ' deal' : ''));
       if (mine) startDrag(el, c, u);
-      u.center.replaceChildren(c.by ? h('div', { cls: 'authored' }, el, h('p', { cls: 'note' }, `Írta: ${name(c.by)}. Ők most ne segítsenek!`)) : el);
+      u.center.replaceChildren(withExtras(el, c, `Írta: ${name(c.by)}. Ők most ne segítsenek!`));
     } else if (ended) u.center.replaceChildren();
+    else if (c.song) u.center.replaceChildren(withExtras(cardEl(c, 'big'), { song: c.song }));
     else u.center.replaceChildren(h('div', { cls: 'slot' }, h('p', {}, c.text)));
 
     /* a soron lévő idővonala */

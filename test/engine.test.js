@@ -94,8 +94,9 @@ test('beépített paklik épek', () => {
     assert.ok(d.cards.length >= 38, d.name);
     d.cards.forEach((c, i) => {
       assert.ok(Number.isInteger(c.year) && c.text, c.text);
-      assert.ok(!i || d.cards[i - 1].year < c.year, 'sorrend/ismétlés: ' + c.text);
+      assert.ok(!i || (d.cards[0].song ? d.cards[i - 1].year <= c.year : d.cards[i - 1].year < c.year), 'sorrend/ismétlés: ' + c.text);
       assert.ok(!/\b1\d{3}\b|\b20\d{2}\b/.test(c.text), 'évszám a szövegben: ' + c.text);
+      assert.ok(c.song === undefined || /^[A-Za-z0-9]{22}$/.test(c.song), 'dal: ' + c.text);
       assert.ok(!ids.has(c.id) && !texts.has(c.text)); ids.add(c.id); texts.add(c.text);
     });
   }
@@ -138,4 +139,21 @@ test('csapatos mód: egyenlő osztás, saját kártyát senki sem kap, több kö
     assert.ok(E.act(s, { type: 'finish' }));
     assert.equal(s.phase, 'over');
   }
+});
+
+test('dal: a cím és az év titok a felfedésig, a link nem', () => {
+  const s = game({ tokens: 0 }), id = '4PTG3Z6ehGkBFwjybzWkR8';
+  s.current = { id: 'x', text: 'Rick Astley', year: 1200, note: 'titkos', song: id };
+  assert.ok(!/Rick|1200|titkos/.test(JSON.stringify(E.view(s))));
+  assert.equal(E.view(s).current.song, id);
+  E.act(s, { type: 'place', pid: 'a', gap: 1 });
+  assert.equal(E.view(s).current.text, 'Rick Astley');
+});
+test('Spotify-linkek felismerése', () => {
+  const id = '4PTG3Z6ehGkBFwjybzWkR8';
+  for (const t of [id, 'spotify:track:' + id, `https://open.spotify.com/track/${id}?si=ab`, `https://open.spotify.com/intl-hu/track/${id}`]) assert.equal(S.songId(t), id);
+  for (const t of ['', null, 'javascript:alert(1)', 'https://open.spotify.com/album/' + id, 'https://spotify.link/abc', id + 'x']) assert.equal(S.songId(t), null);
+  const r = S.parseLines(`1987; Rick Astley: Never Gonna Give You Up; https://open.spotify.com/track/${id}?si=1\n1990; Album; https://open.spotify.com/album/${id}`);
+  assert.deepEqual([r.cards.length, r.cards[0].year, r.cards[0].text, r.cards[0].song, r.bad.length], [1, 1987, 'Rick Astley: Never Gonna Give You Up', id, 1]);
+  assert.equal(S.parseDeckFile(S.deckFile({ name: 'x', cards: r.cards })).cards[0].song, id);
 });

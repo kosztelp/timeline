@@ -94,6 +94,15 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none}
 .write{display:grid;gap:16px;min-width:0}.write .team-name{color:var(--pc)}
 .authored{display:grid;justify-items:center;gap:8px;max-height:100%}
 
+/* dalkártya */
+.card.big.song{width:178px;min-height:0;align-items:center;text-align:center;padding:8px 8px 10px;gap:6px}
+.card.big.song .qr{width:140px;border-radius:0;pointer-events:none}
+.card.big.song .txt{font-size:16px}
+a.btn{display:inline-grid;place-items:center;text-decoration:none;text-align:center}
+.btn.play{background:#fff;border-color:#fff;color:var(--indigo);min-height:44px;padding:4px 16px}
+.detail .btn.play{background:var(--indigo);color:#fff;border-color:var(--indigo);justify-self:start}
+
+
 dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 28px));color:var(--ink);background:#fff}
 dialog::backdrop{background:rgba(18,27,68,.65)}
 .dlg{padding:22px;display:grid;gap:16px}.dlg>*{min-width:0}
@@ -174,6 +183,8 @@ pre{white-space:pre-wrap;margin:8px 0 0}
   .table-area{margin:34px 52px 10px;width:calc(100% - 104px)}
   .oval{inset:-6px -34px 0}
   .card.big{width:158px;min-height:140px}.card.big .year{font-size:32px}.card.big .txt{font-size:17px}.card.big img{height:66px}
+  .card.big.song{width:140px;padding:4px 4px 7px;gap:3px;border-top-width:8px}.card.big.song .qr{width:122px}.card.big.song .txt{font-size:14px}
+  .authored{gap:5px}.authored .btn.play{min-height:40px;font-size:15px;padding:2px 12px}.authored .note{font-size:14px}
   .slot{width:146px;min-height:110px;font-size:16px}
   .line .card{width:98px;height:134px}.line{min-height:158px}.line .card .year{font-size:21px}.line .card .txt{font-size:14px}
   .gap{width:44px;height:134px}
@@ -193,3 +204,5 @@ pre{white-space:pre-wrap;margin:8px 0 0}
   .line{min-height:0;padding:6px 14px}.line .card{height:112px}.gap{height:112px}.ends{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-height:700px){.center .card.big.song{width:116px;padding:2px;border-top-width:6px}.center .card.big.song .qr{width:112px}.center .card.big.song .txt{display:none}.center .authored{gap:4px}.center .authored .btn.play{min-height:36px;font-size:14px;padding:0 10px}}
+@media (max-width:700px),(max-height:700px){.center .authored:has(.song){position:relative;top:12px}}
