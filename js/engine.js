@@ -188,7 +188,7 @@
       const v = { id: c.id, text: c.text, hasImg: !!c.img };
       if (c.by) v.by = c.by;
       /* Dalnál a cím is titok a felfedésig. */
-      if (c.song) { v.song = c.song; if (secret) { v.text = 'Melyik évi ez a dal?'; v.hasImg = false; } }
+      if (c.song) { v.song = c.song; if (secret) { v.text = 'Mikor jelent meg ez a dal?'; v.hasImg = false; } }
       if (!secret) { v.year = c.year; v.note = c.note || ''; }
       return v;
     };

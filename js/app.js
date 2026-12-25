@@ -54,7 +54,7 @@
     el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 12, scalable: true });
     return el;
   }
-  const songLink = (id, cls = '') => h('a', { cls: 'btn play ' + cls, href: songUrl(id), target: '_blank', rel: 'noopener noreferrer' }, 'Lejátszás a Spotifyban');
+  const songLink = (id, cls = '') => h('a', { cls: 'btn play ' + cls, href: songUrl(id), target: '_blank', rel: 'noopener noreferrer' }, 'Lejátszás Spotifyon');
   /* A rejtett kártya alá: ki írta, és dalnál a lejátszógomb. */
   const withExtras = (el, c, by) => c.by || c.song ? h('div', { cls: 'authored' }, el, c.song && songUrl(c.song) && songLink(c.song), c.by && h('p', { cls: 'note' }, by)) : el;
   const imgs = new Map();
@@ -73,7 +73,7 @@
   const allDecks = () => [...myDecks, ...builtinDecks];
   async function saveDecks() {
     try { await S.set('decks', myDecks); return true; }
-    catch (e) { console.warn(e); toast('Nem sikerült menteni a böngészőbe. Töltsd le a paklit fájlba, hogy ne vesszen el.'); return false; }
+    catch (e) { console.warn(e); toast('Nem sikerült a mentés. Töltsd le a paklit, hogy ne vesszen el!'); return false; }
   }
 
   /* ---------- főoldal ---------- */
@@ -86,40 +86,40 @@
     show(h('main', { cls: 'home cloth' },
       h('div', { cls: 'home-in' },
         h('h1', {}, 'Mikor volt?'),
-        h('p', { cls: 'lead' }, 'Húzd be az eseményt a helyére az idővonaladon. Aki először gyűjti össze a kártyákat, nyer.'),
+        h('p', { cls: 'lead' }, 'Mi történt előbb, mi később? Rakd időrendbe az eseményeket, és gyűjts össze elég kártyát a többiek előtt!'),
         h('div', { cls: 'fan', 'aria-hidden': 'true' }, demo.map(d => cardEl(d ? { year: d[0], text: d[1] } : { text: 'Ember lép a Holdra' }))),
         h('div', { cls: 'home-btns' },
           save && btn(save.online ? `Szoba folytatása (${save.code})` : 'Játék folytatása', () => resume(save), 'sun'),
           joined && !save && btn(`Vissza a szobába (${joined.code})`, () => joinRoom(joined.code, joined.name), 'sun'),
           btn('Játék egy eszközön', () => openLobby(false), 'red'),
           btn('Csapatos mód', teamIntro, 'white'),
-          !DEMO && btn('Szoba nyitása telefonokhoz', () => openLobby(true), 'white'),
+          !DEMO && btn('Játék több telefonon', () => openLobby(true), 'white'),
           !DEMO && btn('Csatlakozás kóddal', () => joinScreen(), 'white')),
         h('div', { cls: 'home-links' },
-          btn('Paklik és szerkesztő', decksScreen, 'outl'),
+          btn('Kártyapaklik', decksScreen, 'outl'),
           btn('Játékszabály', rules, 'outl')))));
   }
   function teamIntro() {
     modal('Csapatos mód', h('div', { cls: 'prose' },
-      h('p', {}, 'Nem kell pakli: ti írjátok a kártyákat játék közben. Minden csapat titokban megad néhány eseményt évszámmal, és mindig csak a többiek kártyáit kapja.'),
-      h('p', {}, 'Ha elfogytak, írtok újakat, és az állás megmarad.')),
-    [['Egy eszközön', () => openLobby(false, null, true), 'red'], ...(DEMO ? [] : [['Szoba telefonokhoz', () => openLobby(true, null, true), '']])]);
+      h('p', {}, 'Ehhez nem kell pakli, a kártyákat ti írjátok. Minden csapat titokban kitalál néhány eseményt, és melléjük írja az évszámot. A kártyákat mindig egy másik csapat kapja.'),
+      h('p', {}, 'Ha elfogytak a kártyák, írhattok újakat, és onnan folytatjátok, ahol abbahagytátok.')),
+    [['Egy eszközön', () => openLobby(false, null, true), 'red'], ...(DEMO ? [] : [['Több telefonon', () => openLobby(true, null, true), '']])]);
   }
   function rules() {
     modal('Játékszabály', h('div', { cls: 'prose' },
-      h('p', {}, 'Mindenki egy kártyával kezd. A soron lévő játékos kap egy új eseményt, évszám nélkül, és behúzza oda, ahová szerinte időben illik.'),
-      h('p', {}, 'Ha jó a hely, a kártya az övé marad. Ha nem, elveszíti. Azonos évszámnál mindkét sorrend jó.'),
-      h('p', {}, 'Az nyer, aki először összegyűjti a beállított számú kártyát. Ha elfogy a pakli, a legtöbb kártya nyer.'),
-      h('h3', {}, 'Zsetonok (kikapcsolható)'),
+      h('p', {}, 'Mindenki egy kártyával kezd. Aki soron van, kap egy új eseményt évszám nélkül, és oda húzza az idővonalán, ahová szerinte való.'),
+      h('p', {}, 'Ha eltalálta a helyét, megtarthatja a kártyát, ha nem, a kártya kiesik a játékból. Ha két esemény ugyanabban az évben történt, a sorrendjük mindegy.'),
+      h('p', {}, 'Az nyer, aki elsőként összegyűjti a megadott számú kártyát. Ha előbb elfogy a pakli, az nyer, akinek a legtöbb kártyája van.'),
+      h('h3', {}, 'Zsetonok (nélkülük is játszhattok)'),
       h('ul', {},
-        h('li', {}, 'Egy zsetonért másik kártyát kérhetsz a saját körödben.'),
-        h('li', {}, 'Egy zsetonért vitathatod más lerakását: megmutatod, szerinted hová való. Ha ő tévedett és te eltaláltad, tiéd a kártya. A zseton mindenképp elfogy.'),
-        h('li', {}, `Ha lerakáskor az évszámot is eltalálod, kapsz egy zsetont. Az indításnál beállítható, hány évet lehet tévedni. Legfeljebb ${E.MAX_TOKENS} lehet nálad.`)),
+        h('li', {}, 'Ha te jössz, egy zsetonért kérhetsz másik kártyát.'),
+        h('li', {}, 'Ha szerinted valaki rossz helyre tette a kártyáját, egy zsetonért vitathatod: mutasd meg, hová való. Ha ő tévedett, és neked van igazad, tiéd a kártya. A zsetont akkor sem kapod vissza.'),
+        h('li', {}, `Ha lerakáskor az évszámot is eltalálod, kapsz egy zsetont. A játék elején beállíthatjátok, hány évet lehet tévedni. Egyszerre legfeljebb ${E.MAX_TOKENS} zsetonod lehet.`)),
       h('h3', {}, 'Dalok (Spotify)'),
-      h('p', {}, 'A „Zene” pakli kártyáin QR-kód van. Olvassátok be a telefon kamerájával, vagy koppintsatok a lejátszógombra, és a Spotify elindítja a dalt. A cím és az évszám a játékban csak felfedéskor látszik.'),
-      h('p', {}, 'A Spotify viszont kiírja az előadót és a címet, ezért az olvassa be a kódot, aki épp nem tippel. Az számít, melyik évben jelent meg először a dal.'),
+      h('p', {}, 'A „Zene” pakli kártyáin QR-kód van. Olvassátok be egy telefonnal, vagy koppintsatok a gombra, és megnyílik a dal a Spotifyon. A játék csak a végén árulja el a címet és az évszámot.'),
+      h('p', {}, 'A Spotify viszont kiírja az előadót és a címet, ezért olyan olvassa be a kódot, aki éppen nem tippel. Azt kell kitalálni, mikor jelent meg először a dal.'),
       h('h3', {}, 'Csapatos mód'),
-      h('p', {}, 'Minden csapat ugyanannyi eseményt ír, titokban. A játék ezeket a többi csapatnak osztja ki, a sajátját senki sem kapja meg. Zseton és vitatás nincs: lerakáskor rögtön kiderül, talált-e. A kör végén írhattok új kártyákat, vagy befejezhetitek. A legtöbb kártya nyer.')));
+      h('p', {}, 'Minden csapat ugyanannyi eseményt ír, titokban. A játék kiosztja őket a többi csapatnak, a sajátját senki sem kapja meg. Itt nincsenek zsetonok, és nem lehet vitatkozni: rögtön kiderül, jó helyre került-e a kártya. A kör végén írhattok új kártyákat, vagy befejezhetitek a játékot. Az a csapat nyer, amelyiknek a legtöbb kártyája van.')));
   }
 
   /* ---------- paklik listája ---------- */
@@ -130,7 +130,7 @@
       try {
         const { dropped, ...d } = S.parseDeckFile(await f.text());
         myDecks.unshift(d); await saveDecks(); decksScreen();
-        toast(`Betöltve: ${d.name}, ${d.cards.length} kártya` + (dropped ? `. ${dropped} hibás kimaradt.` : '.'));
+        toast(`Betöltve: ${d.name}, ${d.cards.length} kártya` + (dropped ? `. ${dropped} hibás kártya kimaradt.` : '.'));
       } catch (e) { toast(e.message); }
     } });
     const line = d => h('li', { cls: 'deck-line' },
@@ -142,11 +142,11 @@
         }, 'ghost small')
         : [btn('Szerkesztés', () => editor(d), 'small'),
           !DEMO && btn('Letöltés', () => download(d), 'ghost small'),
-          btn('Törlés', () => modal('Törlöd a paklit?', h('p', {}, `A(z) „${d.name}” pakli és mind a ${d.cards.length} kártyája végleg eltűnik.`),
+          btn('Törlés', () => modal('Törlöd a paklit?', h('p', {}, `„${d.name}”, ${d.cards.length} kártya. Ha törlöd, nem lehet visszahozni.`),
             [['Mégsem', null, 'ghost'], ['Törlöm', async () => { myDecks = myDecks.filter(x => x !== d); await saveDecks(); decksScreen(); }, 'red']]), 'ghost small')]));
     show(h('main', { cls: 'page' }, pageHead('Paklik', home),
       h('section', {}, h('h2', {}, 'Saját paklik'),
-        myDecks.length ? h('ul', { cls: 'plain' }, myDecks.map(line)) : h('p', { cls: 'muted' }, 'Még nincs saját paklid. Csinálj egyet, írj bele eseményeket évszámmal, a játék pedig megkeveri őket.'),
+        myDecks.length ? h('ul', { cls: 'plain' }, myDecks.map(line)) : h('p', { cls: 'muted' }, 'Még nincs saját paklid. Készíts egyet: írd be az eseményeket és az évszámokat, a keverés a játék dolga.'),
         h('div', { cls: 'row' },
           btn('Új pakli', () => { const d = { id: S.uid(), name: '', cards: [] }; editor(d); }, 'red'),
           btn('Pakli betöltése fájlból', () => file.click(), 'ghost'), file)),
@@ -171,13 +171,13 @@
     const text = h('textarea', { id: 'ctext', rows: '2', maxlength: '160', placeholder: 'pl. Megszületett Anna' });
     const year = h('input', { id: 'cyear', inputmode: 'numeric', maxlength: '5', placeholder: 'pl. 1998' });
     const bc = h('input', { type: 'checkbox', id: 'cbc' });
-    const note = h('input', { id: 'cnote', maxlength: '300', placeholder: 'Felfedéskor jelenik meg' });
+    const note = h('input', { id: 'cnote', maxlength: '300', placeholder: 'Csak a végén jelenik meg' });
     const song = h('input', { id: 'csong', maxlength: '300', autocomplete: 'off', placeholder: 'https://open.spotify.com/track/…' });
     const preview = h('div', { cls: 'img-prev' });
     const pick = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
       const f = pick.files[0]; pick.value = '';
       if (!f) return;
-      try { img = await S.shrinkImage(f); drawImg(); } catch { toast('Ezt a képet nem tudja megnyitni a böngésző. Próbálj JPG vagy PNG képet.'); }
+      try { img = await S.shrinkImage(f); drawImg(); } catch { toast('A böngésző nem tudja megnyitni ezt a képet. Próbáld meg JPG vagy PNG formátumban!'); }
     } });
     function drawImg() {
       preview.replaceChildren(...(img
@@ -208,8 +208,8 @@
         h('div', {}, h('label', { for: 'cyear' }, 'Évszám'), year),
         h('label', { cls: 'check' }, bc, 'időszámításunk előtt')),
       h('label', { for: 'cnote' }, 'Megjegyzés (nem kötelező)'), note,
-      h('label', { for: 'csong' }, 'Spotify-link, ha dal (nem kötelező)'), song,
-      h('p', { cls: 'muted' }, 'Dalnál az eseményhez az előadót és a címet írd. Ezt a játékosok csak felfedéskor látják, addig QR-kód van a kártyán.'),
+      h('label', { for: 'csong' }, 'Spotify-link (csak dalhoz kell)'), song,
+      h('p', { cls: 'muted' }, 'Ha dalt adsz hozzá, az „Esemény” mezőbe az előadót és a címet írd. Ezt a játékosok csak a végén látják, addig QR-kód van a kártyán.'),
       preview, pick, h('div', { cls: 'row' }, submit, cancel));
     function draw() {
       count.textContent = `Kártyák a pakliban: ${deck.cards.length}`;
@@ -222,12 +222,12 @@
     }
     function bulk() {
       const ta = h('textarea', { rows: '9', 'aria-label': 'Események soronként', placeholder: '1998; Megszületett Anna\n2010; Beköltöztünk a házba' });
-      modal('Több kártya egyszerre', h('div', {}, h('p', {}, 'Soronként egy esemény: évszám, pontosvessző, szöveg. Excelből két oszlopot is bemásolhatsz. Dalnál a sor végére tedd oda a Spotify-linket.'), ta),
+      modal('Több kártya egyszerre', h('div', {}, h('p', {}, 'Minden sorba egy eseményt írj: elöl az évszám, utána pontosvessző, majd a szöveg. Excelből két oszlopot is bemásolhatsz. Ha dalt írsz be, a sor végére tedd a Spotify-linkjét.'), ta),
         [['Mégsem', null, 'ghost'], ['Hozzáadom', async () => {
           const { cards, bad } = S.parseLines(ta.value);
           deck.cards.push(...cards); if (cards.length) await commit(); draw();
-          if (bad.length) modal('Kimaradt sorok', h('div', {}, h('p', {}, `${cards.length} kártya bekerült. Ezekben a sorokban nem találtam évszámot és szöveget:`), h('pre', {}, bad.join('\n'))));
-          else toast(`${cards.length} kártya bekerült.`);
+          if (bad.length) modal('Kimaradt sorok', h('div', {}, h('p', {}, `${cards.length} kártya bekerült a pakliba. Ezeket a sorokat nem sikerült értelmezni:`), h('pre', {}, bad.join('\n'))));
+          else toast(`${cards.length} kártya bekerült a pakliba.`);
         }, 'red']]);
     }
     show(h('main', { cls: 'page' }, pageHead('Pakli szerkesztése', decksScreen),
@@ -365,14 +365,14 @@
     const L = G.lobby, unit = L.team ? 'csapat' : 'játékos';
     const plist = h('ul', { cls: 'plain players' });
     const info = h('p', { cls: 'muted' });
-    const addBtn = btn(L.team ? (G.online ? 'Csapat ezen az eszközön' : 'Csapat hozzáadása') : G.online ? 'Játékos ezen az eszközön' : 'Játékos hozzáadása', () => { L.players.push(newPlayer('')); drawPlayers(); plist.querySelector('li:last-child input')?.focus(); }, 'ghost');
-    const startBtn = btn(L.team ? 'Kezdjük, írjuk a kártyákat' : 'Keverés és kezdés', start, 'red big');
+    const addBtn = btn(L.team ? (G.online ? 'Telefon nélküli csapat' : 'Csapat hozzáadása') : G.online ? 'Telefon nélküli játékos' : 'Játékos hozzáadása', () => { L.players.push(newPlayer('')); drawPlayers(); plist.querySelector('li:last-child input')?.focus(); }, 'ghost');
+    const startBtn = btn(L.team ? 'Kezdjük a kártyaírást!' : 'Kezdjük a játékot!', start, 'red big');
     function drawPlayers() {
       const focus = document.activeElement?.dataset?.pname;
       const row = new Map([...plist.children].map(li => [li.dataset.id, li]));
       plist.replaceChildren(...L.players.map((p, i) => {
         const li = h('li', { 'data-id': p.id, style: { '--pc': p.color } }, h('span', { cls: 'dot' }),
-          p.key ? h('span', { cls: 'grow' }, p.name, h('span', { cls: 'muted' }, G.net?.online(p.key) ? ' (saját eszközön)' : ' (nincs kapcsolat)'))
+          p.key ? h('span', { cls: 'grow' }, p.name, h('span', { cls: 'muted' }, G.net?.online(p.key) ? ' (saját telefonnal)' : ' (nincs kapcsolat)'))
             : (row.get(p.id)?.querySelector('input') || h('input', { 'data-pname': p.id, 'aria-label': `${i + 1}. ${unit} neve`, maxlength: '16', placeholder: `${i + 1}. ${unit}`, value: p.name, oninput: e => { p.name = e.target.value.trim(); if (G.online) broadcast(); } })),
           i > 0 && btn('Fel', () => { [L.players[i - 1], L.players[i]] = [p, L.players[i - 1]]; drawPlayers(); }, 'ghost small', { 'aria-label': 'Előrébb a sorrendben' }),
           btn('Törlés', () => { L.players.splice(i, 1); if (p.key) { G.net.send(p.key, { t: 'gone' }); G.net.drop(p.key); } drawPlayers(); broadcast(); }, 'ghost small', { 'aria-label': L.team ? 'Csapat törlése' : 'Játékos törlése' }));
@@ -383,9 +383,9 @@
       drawInfo();
     }
     function drawInfo() {
-      if (L.team) { info.textContent = `Körönként ${L.perTeam} kártyát ír és ${L.perTeam} kártyát kap minden csapat. A kezdőkártyákat a játék adja.`; return; }
+      if (L.team) { info.textContent = `Minden csapat ${L.perTeam} kártyát ír, és ${L.perTeam} kártyát kap körönként. A kezdőkártyát a játék adja.`; return; }
       const n = pool().length, need = L.players.length * L.target;
-      info.textContent = !n ? 'Válassz legalább egy paklit.' : `${n} kártya kerül a pakliba.` + (n < need ? ' Lehet, hogy elfogy, mielőtt valaki célba ér. Olyankor a legtöbb kártya nyer.' : '');
+      info.textContent = !n ? 'Válassz legalább egy paklit.' : `${n} kártyával játszotok.` + (n < need ? ' Lehet, hogy elfogynak, mielőtt valaki összegyűjti a szükséges kártyákat. Ilyenkor az nyer, akinek a legtöbb van.' : '');
     }
     const pool = () => allDecks().filter(d => L.deckIds.includes(d.id)).flatMap(d => d.cards);
     function start() {
@@ -398,7 +398,7 @@
       }
       const cards = pool();
       if (!L.players.length) return toast('Adj hozzá legalább egy játékost.');
-      if (cards.length < L.players.length + 1) return toast(`Ennyi játékoshoz legalább ${L.players.length + 1} kártya kell. Válassz még paklit.`);
+      if (cards.length < L.players.length + 1) return toast(`Ennyi játékoshoz legalább ${L.players.length + 1} kártya kell. Válassz ki még egy paklit!`);
       L.players.forEach((p, i) => { if (!p.name) p.name = `${i + 1}. játékos`; });
       const locals = L.players.filter(p => !p.key).map(p => p.name);
       put('mv.prefs', { ...readPrefs(), names: locals, deckIds: L.deckIds, target: L.target, tokens: L.tokens, tolerance: L.tolerance });
@@ -421,20 +421,20 @@
       const qr = link && qrEl(link, 'QR-kód a belépéshez');
       room = h('section', { cls: 'room cloth' },
         h('div', { cls: 'grow' }, h('p', {}, 'Szobakód'), h('div', { cls: 'code' }, G.code),
-          h('p', {}, G.netError || (G.ready ? 'A többiek a „Csatlakozás kóddal” gombbal lépnek be.' + (link ? ' Vagy olvassák be a képet a telefonjukkal.' : '') : 'Szoba megnyitása…')),
-          link && btn('Link másolása', () => navigator.clipboard.writeText(link).then(() => toast('A link a vágólapon van.'), () => modal('A szoba linkje', h('p', {}, link))), 'white small')),
+          h('p', {}, G.netError || (G.ready ? 'A többiek a „Csatlakozás kóddal” gombbal léphetnek be' + (link ? ', vagy beolvassák a QR-kódot a telefonjukkal.' : '.') : 'Szoba megnyitása…')),
+          link && btn('Link másolása', () => navigator.clipboard.writeText(link).then(() => toast('A linket kimásoltam, már küldheted is.'), () => modal('A szoba linkje', h('p', {}, link))), 'white small')),
         link && qr);
     }
     const el = G.lobbyEl = h('main', { cls: 'page' }, pageHead(L.team ? 'Csapatos mód' : G.online ? 'Szoba' : 'Játék egy eszközön', home), room,
-      h('section', {}, h('h2', {}, L.team ? 'Csapatok' : 'Játékosok'), h('p', { cls: 'muted' }, L.team ? (G.online ? 'Csapatonként egy telefon lépjen be, a csapat nevével. Akiknek nincs telefonjuk, azokat itt add hozzá.' : 'Az írásnál körbeadjátok az eszközt.') : G.online ? 'Ha ez a képernyő csak az asztal, töröld magad a listából. Akinek nincs telefonja, azt itt add hozzá.' : 'Ebben a sorrendben ültök az asztal körül.'), plist, h('div', { cls: 'row' }, addBtn)),
-      L.team ? h('section', {}, choice('Kártyák csapatonként, körönként', 'perTeam', [1, 2, 3, 4, 5, 6, 8, 10].map(x => [x, String(x)])), info) : null,
+      h('section', {}, h('h2', {}, L.team ? 'Csapatok' : 'Játékosok'), h('p', { cls: 'muted' }, L.team ? (G.online ? 'Csapatonként egy telefonnal lépjetek be, a csapat nevével. Ha valamelyik csapatnak nincs telefonja, itt add hozzá.' : 'Amikor kártyát írtok, adjátok körbe a készüléket.') : G.online ? 'Ha ezen a képernyőn csak az asztalt nézitek, töröld magad a listából. Akinek nincs telefonja, azt itt add hozzá.' : 'Ebben a sorrendben ültök az asztal körül.'), plist, h('div', { cls: 'row' }, addBtn)),
+      L.team ? h('section', {}, choice('Hány kártyát írjon egy csapat körönként?', 'perTeam', [1, 2, 3, 4, 5, 6, 8, 10].map(x => [x, String(x)])), info) : null,
       !L.team && h('section', {}, h('h2', {}, 'Paklik'),
         myDecks.map(deckRow), builtinDecks.map(deckRow), info),
       !L.team && h('section', { cls: 'two' },
-        choice('Ennyi kártyával lehet nyerni', 'target', [[3, '3 (villámjáték)'], [5, '5'], [7, '7'], [10, '10'], [15, '15']]),
-        choice('Zsetonok', 'tokens', [[0, 'Nem kellenek'], [1, 'Fejenként 1'], [2, 'Fejenként 2'], [3, 'Fejenként 3']]),
-        choice('Évszámtippnél ennyit lehet tévedni', 'tolerance', [[0, 'Semennyit, pontos év kell'], ...[1, 2, 3, 5, 10].map(x => [x, `±${x} év`])]),
-        h('p', { cls: 'muted' }, 'Aki lerakáskor ezen belül tippeli meg az évet, kap egy zsetont. Zseton nélkül nincs évszámtipp.')),
+        choice('Hány kártya kell a győzelemhez?', 'target', [[3, '3 (villámjáték)'], [5, '5'], [7, '7'], [10, '10'], [15, '15']]),
+        choice('Hány zsetonnal kezdtek?', 'tokens', [[0, 'Zseton nélkül játszunk'], [1, 'Fejenként 1'], [2, 'Fejenként 2'], [3, 'Fejenként 3']]),
+        choice('Hány évet lehet tévedni a tippnél?', 'tolerance', [[0, 'Egyet sem, pontos év kell'], ...[1, 2, 3, 5, 10].map(x => [x, `±${x} év`])]),
+        h('p', { cls: 'muted' }, 'Aki lerakáskor az évszámot is eltalálja, kap egy zsetont. Ha zseton nélkül játszotok, nem kell évszámot tippelni.')),
       h('div', { cls: 'start' }, startBtn));
     G.lobbyPlayers = drawPlayers;
     const y = window.scrollY, was = !!document.querySelector('.start');
@@ -450,7 +450,7 @@
     show(h('main', { cls: 'page narrow' }, pageHead('Csatlakozás', home),
       h('form', { cls: 'sheet', onsubmit: e => {
         e.preventDefault();
-        if (ci.value.length !== 5) { toast('A szobakód öt betű.'); return ci.focus(); }
+        if (ci.value.length !== 5) { toast('A szobakód öt betűből áll.'); return ci.focus(); }
         if (!ni.value.trim()) { toast('Írd be a neved.'); return ni.focus(); }
         joinRoom(ci.value, ni.value.trim());
       } }, h('label', { for: 'jc' }, 'Szobakód'), ci, h('label', { for: 'jn' }, 'A neved vagy a csapatod neve'), ni,
@@ -475,12 +475,12 @@
         else if (m.t === 'lobby') { g.view = null; g.lobby = m; wait(); }
         else if (m.t === 'state') { g.view = m.v; g.owned = m.owned; g.offline = m.offline; renderGame(); }
         else if (m.t === 'full') end(`Ebben a szobában már ${MAX_PLAYERS} játékos van.`);
-        else if (m.t === 'gone') end('A szoba gazdája kivett a játékból.');
+        else if (m.t === 'gone') end('A házigazda kivett a játékból.');
       },
     });
     function wait() {
-      const text = g.status === 'missing' ? 'Nem találom ezt a szobát. Ellenőrizd a kódot, és hogy a szoba nyitva van-e. Közben újra próbálom.'
-        : g.status !== 'open' || !g.lobby ? 'Csatlakozás…' : 'Bent vagy. A játékot a szoba gazdája indítja el.';
+      const text = g.status === 'missing' ? 'Nem találom ezt a szobát. Nézd meg, jó-e a kód, és nyitva van-e még a szoba. Közben tovább próbálkozom.'
+        : g.status !== 'open' || !g.lobby ? 'Csatlakozás…' : 'Bent vagy. Várj, amíg a házigazda elindítja a játékot.';
       show(h('main', { cls: 'page narrow' }, h('h1', {}, `Szoba: ${code}`), h('p', { role: 'status' }, text),
         g.lobby && h('ul', { cls: 'plain players' }, g.lobby.players.map(p => h('li', { style: { '--pc': p.color } }, h('span', { cls: 'dot' }), p.name + (p.id === g.lobby.me ? ' (te)' : '')))),
         btn('Kilépek', leave, 'ghost')));
@@ -488,7 +488,7 @@
     wait();
   }
 
-  const BAD_SONG = 'Ez nem egy dal linkje. A Spotifyban a dalnál: Megosztás, majd Dal linkjének másolása.';
+  const BAD_SONG = 'Ez nem egy dal linkje. Keresd meg a dalt a Spotifyon, koppints a Megosztásra, és másold ki a linkjét.';
 
   /* ---------- csapatos mód: kártyaírás ---------- */
   function renderWrite(v, owned, off) {
@@ -500,17 +500,17 @@
       const wait = v.unwritten.filter(id => !owned.includes(id));
       return wait.length ? `Még ír: ${wait.map(id => team(id).name).join(', ')}` : '';
     };
-    const connection = () => G.role === 'client' && G.status !== 'open' ? 'Megszakadt a kapcsolat, újra próbálom…' : '';
+    const connection = () => G.role === 'client' && G.status !== 'open' ? 'Megszakadt a kapcsolat, próbálok újra csatlakozni…' : '';
     if (w && w.el.isConnected) { w.status.textContent = connection() || status(); return; }
     const head = h('header', { cls: 'page-head' }, btn('Kilépés', quit, 'ghost small'), h('h1', {}, `${v.round}. kör`));
     if (w || (todo.length === 1 && G.role === 'client')) return form(team(w ? w.pid : todo[0]));
     const next = todo.length ? team(todo[0]) : null;
     show(h('main', { cls: 'page narrow' }, head,
       next ? h('section', { cls: 'handover', style: { '--pc': next.color } },
-        h('p', {}, off.includes(next.id) ? 'Nincs kapcsolatban, itt is megírhatja:' : 'Most ír:'), h('div', { cls: 'team-name' }, next.name),
+        h('p', {}, off.includes(next.id) ? 'Megszakadt a kapcsolata, de itt is megírhatja a kártyáit:' : 'Most ír:'), h('div', { cls: 'team-name' }, next.name),
         h('p', {}, owned.length > 1 ? 'A többiek most ne nézzék a képernyőt!' : 'A többiek nem látják, mit írtok.'),
-        btn('Mi vagyunk, írjuk', () => form(next), 'white big'))
-        : h('section', {}, h('h2', {}, 'Kész, elküldtétek a kártyákat.'), h('p', {}, 'Amint mindenki végzett, indul a játék.')),
+        btn('Mi jövünk, írjuk!', () => form(next), 'white big'))
+        : h('section', {}, h('h2', {}, 'Elküldtétek a kártyákat!'), h('p', {}, 'Ha mindenki elkészült, indul a játék.')),
       h('p', { role: 'status', cls: 'muted' }, connection() || status()),
       h('ul', { cls: 'plain players' }, v.players.map(p => h('li', { style: { '--pc': p.color } }, h('span', { cls: 'dot' }), h('span', { cls: 'grow' }, p.name),
         h('span', { cls: 'muted' }, v.unwritten.includes(p.id) ? 'még ír' : 'kész'))))));
@@ -528,25 +528,25 @@
         const bc = h('input', { type: 'checkbox', checked: r.bc, onchange: () => { r.bc = bc.checked; keep(); } });
         return { text, year, song, el: h('div', { cls: 'sheet' }, h('label', { for: 'w-t' + i }, `${i + 1}. esemény`), text,
           h('div', { cls: 'two' }, h('div', {}, h('label', { for: 'w-y' + i }, 'Évszám'), year), h('label', { cls: 'check' }, bc, 'időszámításunk előtt')),
-          h('label', { for: 'w-s' + i }, 'Spotify-link, ha dal (nem kötelező)'), song) };
+          h('label', { for: 'w-s' + i }, 'Spotify-link (csak dalhoz kell)'), song) };
       });
       const line = h('p', { role: 'status', cls: 'muted' }, connection() || status());
       const el = h('main', { cls: 'page narrow' }, head,
         h('form', { cls: 'write', style: { '--pc': p.color }, onsubmit: e => {
           e.preventDefault();
           for (const [i, r] of rows.entries()) {
-            if (!r.text.trim()) { toast(`Hiányzik a(z) ${i + 1}. esemény szövege.`); return fields[i].text.focus(); }
+            if (!r.text.trim()) { toast(`${i + 1}. esemény: írd be, mi történt.`); return fields[i].text.focus(); }
             if (!/^\d{1,5}$/.test(r.year.trim())) { toast('Az évszám csak számjegyekből állhat, például 1998.'); return fields[i].year.focus(); }
             if ((r.song || '').trim() && !S.songId(r.song)) { toast(BAD_SONG); return fields[i].song.focus(); }
           }
-          if (G.role === 'client' && G.status !== 'open') return toast('Most nincs kapcsolat. Várj egy kicsit, és próbáld újra.');
+          if (G.role === 'client' && G.status !== 'open') return toast('Most nincs kapcsolat. Várj egy kicsit, aztán próbáld újra!');
           G.write = null; put('mv.draft', null); el.remove();
           act({ type: 'write', pid: p.id, cards: rows.map(r => ({ song: r.song || '', text: r.text.trim(), year: (r.bc ? -1 : 1) * Number(r.year) })) });
           if (G.role === 'client') show(h('main', { cls: 'page narrow' }, h('p', { role: 'status' }, 'Kártyák küldése…')));
         } },
         h('div', { cls: 'team-name' }, p.name),
-        h('p', {}, 'Olyan eseményeket írjatok, amelyek évszámában biztosak vagytok. Ezeket a többi csapat kapja. Az évszám ne legyen benne a szövegben.'),
-        fields.map(f => f.el), h('button', { type: 'submit', cls: 'btn red big' }, 'Kész, mehet a többieknek')), line);
+        h('p', {}, 'Olyan eseményeket írjatok, amelyeknek biztosan tudjátok az évszámát. Ezeket a többi csapat kapja, úgyhogy a szövegben ne áruljátok el az évet!'),
+        fields.map(f => f.el), h('button', { type: 'submit', cls: 'btn red big' }, 'Kész, mehet a többieknek!')), line);
       G.write = { pid: p.id, round: v.round, el, status: line };
       show(el);
     }
@@ -570,9 +570,9 @@
     return u;
   }
   function quit() {
-    if (G.role === 'client') return modal('Kilépsz a szobából?', h('p', {}, 'A lapjaidat a szoba gazdája viszi tovább.'), [['Maradok', null, 'ghost'], ['Kilépek', G.leave, 'red']]);
+    if (G.role === 'client') return modal('Kilépsz a szobából?', h('p', {}, 'Helyetted a házigazda játszik tovább.'), [['Maradok', null, 'ghost'], ['Kilépek', G.leave, 'red']]);
     const over = G.state.phase === 'over';
-    modal('Kilépsz?', h('p', {}, over ? 'A játék véget ért.' : 'Az állást elmentettem, a főoldalról folytathatod.' + (G.online ? ' Amíg nem jössz vissza, a többiek várnak.' : '')), [['Maradok', null, 'ghost'], ['Kilépek', home, 'red']]);
+    modal('Kilépsz?', h('p', {}, over ? 'A játék véget ért.' : 'Az állást elmentettem, a főoldalról bármikor folytathatod.' + (G.online ? ' A többieknek addig várniuk kell rád.' : '')), [['Maradok', null, 'ghost'], ['Kilépek', home, 'red']]);
   }
   function showPlayer(p, v) {
     modal(`${p.name} idővonala`, h('div', { cls: 'mini-line' }, p.cards.map(c => cardEl(c))));
@@ -604,9 +604,9 @@
     u.root.style.setProperty('--pc', me.color);
     u.root.classList.toggle('done', ended);
 
-    u.info.textContent = v.team ? `${v.round}. kör, még ${v.left} kártya` : `${v.left} kártya a pakliban`;
+    u.info.textContent = v.team ? `${v.round}. kör, még ${v.left} kártya` : `Még ${v.left} kártya van hátra`;
     u.net.hidden = G.role === 'host' ? !(G.online && !G.ready) : G.status === 'open';
-    u.net.textContent = G.role === 'host' ? (G.netError || 'Szoba újranyitása…') : 'Megszakadt a kapcsolat, újra próbálom…';
+    u.net.textContent = G.role === 'host' ? (G.netError || 'Szoba újranyitása…') : 'Megszakadt a kapcsolat, próbálok újra csatlakozni…';
 
     /* állás */
     const top = Math.max(...v.players.map(p => p.cards.length));
@@ -637,14 +637,14 @@
     const c = v.current;
     if (v.phase === 'reveal') {
       const r = v.result;
-      const verdict = r.ok ? 'Jó helyre került!' : r.stolenBy ? `${name(r.stolenBy)} viszi a kártyát!` : 'Nem ide való.';
+      const verdict = r.ok ? 'Jó helyre került!' : r.stolenBy ? `${name(r.stolenBy)} viszi a kártyát!` : 'Rossz helyre került.';
       u.center.replaceChildren(h('div', { cls: 'reveal ' + (r.ok ? 'good' : 'bad') }, cardEl(c, 'big' + (u.revealed === key ? '' : ' flip')),
         h('p', { cls: 'verdict' }, verdict), c.note && h('p', { cls: 'note' }, c.note)));
       u.revealed = key;
     } else if (v.phase === 'place' && u.draft === null) {
       const el = cardEl(c, 'big' + (mine ? ' grab' : '') + (newTurn ? ' deal' : ''));
       if (mine) startDrag(el, c, u);
-      u.center.replaceChildren(withExtras(el, c, `Írta: ${name(c.by)}. Ők most ne segítsenek!`));
+      u.center.replaceChildren(withExtras(el, c, `Írta: ${name(c.by)}. Aki írta, most ne segítsen!`));
     } else if (ended) u.center.replaceChildren();
     else if (c.song) u.center.replaceChildren(withExtras(cardEl(c, 'big'), { song: c.song }));
     else u.center.replaceChildren(h('div', { cls: 'slot' }, h('p', {}, c.text)));
@@ -682,11 +682,11 @@
     const who = h('b', { cls: 'who' }, me.name);
     const tok = v.tokensOn ? tokens(me.tokens) : null;
     if (v.phase === 'place') {
-      u.status.replaceChildren(who, ...(tok ? [tok] : []), h('span', {}, mine ? (u.draft === null ? 'jön. Húzd be a kártyát a helyére!' : 'jön. Biztos ide teszed?') : 'jön, most gondolkodik.'));
+      u.status.replaceChildren(who, ...(tok ? [tok] : []), h('span', {}, mine ? (u.draft === null ? 'jön. Húzd be a kártyát a helyére!' : 'jön. Biztosan ide teszed?') : 'gondolkodik…'));
       if (mine) {
         if (u.draft !== null) {
           const inp = v.tokensOn && h('input', { id: 'guess', inputmode: 'numeric', maxlength: '6', placeholder: 'pl. 1969', value: u.guess, oninput: e => { u.guess = e.target.value; } });
-          if (inp) A.push(h('label', { cls: 'guess', for: 'guess' }, h('span', {}, v.tolerance ? `Év (±${v.tolerance})?` : 'Pontos év?'), inp, h('span', { cls: 'bonus', title: 'Ha eltalálod, kapsz egy zsetont' }, '+1', tokens(1))));
+          if (inp) A.push(h('label', { cls: 'guess', for: 'guess' }, h('span', {}, v.tolerance ? `Melyik év? (±${v.tolerance})` : 'Melyik év?'), inp, h('span', { cls: 'bonus', title: 'Ha eltalálod, kapsz egy zsetont' }, '+1', tokens(1))));
           A.push(btn('Ide teszem', () => {
             const t = u.guess.trim();
             act({ type: 'place', pid: me.id, gap: u.draft, guess: /^-?\d{1,5}$/.test(t) ? Number(t) : null });
@@ -696,17 +696,17 @@
     } else if (v.phase === 'challenge') {
       const minePending = v.undecided.filter(id => owned.includes(id)), wait = v.undecided.filter(id => !owned.includes(id));
       if (u.challenger) {
-        u.status.replaceChildren(h('b', { cls: 'who' }, name(u.challenger)), h('span', {}, 'vitatja. Koppints arra a helyre, ahová szerinte való!'));
-        A.push(btn('Mégsem vitatja', () => { u.challenger = null; renderGame(); }, 'quiet'));
+        u.status.replaceChildren(h('b', { cls: 'who' }, name(u.challenger)), h('span', {}, 'szerint nem oda való. Koppints oda, ahová tenné!'));
+        A.push(btn('Mégsem vitatom', () => { u.challenger = null; renderGame(); }, 'quiet'));
       } else {
-        u.status.replaceChildren(who, h('span', {}, 'ide tette.' + (minePending.length ? ' Vitatja valaki?' : wait.length ? ` Várunk rájuk: ${wait.map(name).join(', ')}` : '')));
+        u.status.replaceChildren(who, h('span', {}, 'ide tette.' + (minePending.length ? ' Szerintetek is oda való?' : wait.length ? ` Még gondolkodik: ${wait.map(name).join(', ')}` : '')));
         for (const id of minePending) A.push(btn(minePending.length === 1 && G.role === 'client' ? 'Vitatom (1 zseton)' : `${name(id)} vitatja`, () => { u.challenger = id; renderGame(); }, 'chip', { style: { '--pc': v.players.find(p => p.id === id).color } }));
-        if (minePending.length) A.push(btn(wait.length ? 'Nem vitatom' : 'Felfedés', () => { for (const id of minePending) act({ type: 'pass', pid: id }); }, 'red'));
-        else if (G.role === 'host') A.push(btn('Nem várunk, felfedés', () => act({ type: 'reveal' }), 'quiet'));
+        if (minePending.length) A.push(btn(wait.length ? 'Nem vitatom' : 'Lássuk!', () => { for (const id of minePending) act({ type: 'pass', pid: id }); }, 'red'));
+        else if (G.role === 'host') A.push(btn('Ne várjunk tovább, lássuk!', () => act({ type: 'reveal' }), 'quiet'));
       }
     } else if (v.phase === 'reveal') {
       const r = v.result, last = v.left === 0 || (!v.team && v.players.some(p => p.cards.length >= v.target));
-      u.status.replaceChildren(who, h('span', {}, `${r.ok ? 'megtartja a kártyát' : 'nem kap kártyát'}: ${fmtYear(c.year)}.` + (r.exact ? (v.guess === c.year ? ' Pontos évszám' : ` A tippje ${fmtYear(v.guess)}, ez belefér`) + ', jár érte a zseton!' : v.guess !== null ? ` A tippje ${fmtYear(v.guess)} volt.` : '')));
+      u.status.replaceChildren(who, h('span', {}, `${r.ok ? 'megtarthatja a kártyát' : 'nem kapja meg a kártyát'}. Az évszám: ${fmtYear(c.year)}.` + (r.exact ? (v.guess === c.year ? ' Pontosan eltalálta, jár a zseton!' : ` A tippje ${fmtYear(v.guess)} volt, ez még belefér, jár a zseton!`) : v.guess !== null ? ` A tippje ${fmtYear(v.guess)} volt.` : '')));
       if (mine || G.role === 'host') A.push(btn(last ? (v.team ? 'Kör vége' : 'Eredmény') : `Következő: ${v.players[(v.turn + 1) % n].name}`, () => act({ type: 'next' }), 'red'));
     } else u.status.replaceChildren(h('b', {}, v.phase === 'over' ? 'Vége a játéknak.' : 'Elfogytak a kártyák.'));
     u.actions.replaceChildren(...A);
@@ -717,8 +717,8 @@
       u.center.replaceChildren(h('div', { cls: 'over' }, h('h2', {}, v.phase === 'roundend' ? `${v.round}. kör vége` : win.length > 1 ? `Holtverseny: ${win.join(' és ')}` : `${win[0]} nyert!`),
         h('ol', {}, rank.map(p => h('li', { style: { '--pc': p.color } }, h('span', { cls: 'dot' }), h('span', { cls: 'grow' }, p.name), h('b', {}, `${p.cards.length} kártya`)))),
         v.phase === 'roundend'
-          ? (G.role === 'host' ? [btn('Új kör, új kártyák', () => act({ type: 'again' }), 'red'), btn('Befejezzük', () => act({ type: 'finish' }), 'ghost')] : h('p', {}, 'A szoba gazdája indít új kört, vagy zárja le a játékot.'))
-          : G.role === 'host' ? btn('Új játék', () => { G.state = null; G.ui = null; broadcast(); lobby(); }, 'red') : h('p', {}, 'Új játékot a szoba gazdája indíthat.')));
+          ? (G.role === 'host' ? [btn('Jöhet egy új kör!', () => act({ type: 'again' }), 'red'), btn('Befejezzük', () => act({ type: 'finish' }), 'ghost')] : h('p', {}, 'Új kört a házigazda indíthat, és ő fejezheti be a játékot is.'))
+          : G.role === 'host' ? btn('Új játék', () => { G.state = null; G.ui = null; broadcast(); lobby(); }, 'red') : h('p', {}, 'Új játékot a házigazda indíthat.')));
     }
 
     function pickGap(g) {
@@ -771,7 +771,7 @@
         ghost?.remove(); over?.classList.remove('hot'); el.classList.remove('lifted'); u.root.classList.remove('dragging');
         const pending = drag?.pending; drag = null;
         if (commit && moved && over) u.draft = Number(over.dataset.gap);
-        else if (commit && !moved && u.draft === null) toast('Húzd le a kártyát az idővonalra, vagy koppints egy „ide” helyre.');
+        else if (commit && !moved && u.draft === null) toast('Húzd le a kártyát az idővonalra, vagy koppints az egyik „ide” mezőre!');
         if (moved || pending) renderGame();
       }
       const up = ev => { if (ev.pointerId === e.pointerId) done(true); };
@@ -783,7 +783,7 @@
 
   /* ---------- indulás ---------- */
   (async () => {
-    try { myDecks = (await S.get('decks')) || []; } catch (e) { console.warn(e); toast('A böngésző nem enged menteni, a paklijaid csak a lap bezárásáig maradnak meg.'); }
+    try { myDecks = (await S.get('decks')) || []; } catch (e) { console.warn(e); toast('A böngésző nem engedi a mentést, ezért a paklijaid elvesznek, ha bezárod az oldalt.'); }
     const code = N.cleanCode(new URLSearchParams(location.search).get('szoba'));
     if (code.length === 5) {
       history.replaceState(null, '', location.pathname);

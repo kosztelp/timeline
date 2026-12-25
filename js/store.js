@@ -46,10 +46,10 @@
 
   function parseDeckFile(text) {
     let d;
-    try { d = JSON.parse(text); } catch { throw new Error('Ez a fájl nem pakli: nem olvasható a tartalma.'); }
-    if (!d || !Array.isArray(d.cards)) throw new Error('Ez a fájl nem pakli: nincsenek benne kártyák.');
+    try { d = JSON.parse(text); } catch { throw new Error('Ezt a fájlt nem tudom megnyitni, nem pakli van benne.'); }
+    if (!d || !Array.isArray(d.cards)) throw new Error('Ebben a fájlban nincsenek kártyák.');
     const cards = d.cards.map(cleanCard).filter(Boolean);
-    if (!cards.length) throw new Error('A fájlban nincs egyetlen érvényes kártya sem.');
+    if (!cards.length) throw new Error('Ebben a fájlban egyetlen használható kártya sincs.');
     return { id: uid(), name: String(d.name || 'Importált pakli').trim().slice(0, 60), cards, dropped: d.cards.length - cards.length };
   }
   const deckFile = d => JSON.stringify({ app: 'mikor-volt', v: 1, name: d.name, cards: d.cards.map(({ text, year, note, img, song }) => ({ text, year, note, img, song })) }, null, 1);

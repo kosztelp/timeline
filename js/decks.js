@@ -80,14 +80,14 @@
 1711|A szatmári béke
 1802|Széchényi Ferenc megalapítja a nemzeti könyvtárat
 1823|Kölcsey Ferenc megírja a Himnuszt
-1825|Széchenyi István felajánlja egyévi jövedelmét a tudós társaságra
+1825|Széchenyi István egyévi jövedelmét ajánlja fel a Tudós Társaságra
 1844|A magyar lesz az államnyelv
 1846|Elindul az első magyar gőzvasút Pest és Vác között
 1848|Forradalom Pesten, elhangzik a Nemzeti dal
 1849|A világosi fegyverletétel
 1867|Az osztrák–magyar kiegyezés
 1873|Pest, Buda és Óbuda egyesül
-1896|Megnyílik a budapesti földalatti, millenniumi ünnepségek
+1896|A millennium évében megnyílik a budapesti földalatti
 1918|Az őszirózsás forradalom
 1920|Aláírják a trianoni békeszerződést
 1927|Bevezetik a pengőt
@@ -115,7 +115,7 @@
 1769|James Watt szabadalmat kap továbbfejlesztett gőzgépére
 1781|William Herschel felfedezi az Uránuszt
 1783|Emberek szállnak fel először a Montgolfier testvérek hőlégballonján
-1796|Edward Jenner tehénhimlővel beadja első himlő elleni védőoltását
+1796|Edward Jenner beadja az első himlő elleni védőoltást
 1846|Felfedezik a Neptunuszt
 1859|Megjelenik Darwin könyve, A fajok eredete
 1867|Alfred Nobel szabadalmaztatja a dinamitot
@@ -133,11 +133,11 @@
 1930|Felfedezik a Plútót
 1953|Watson és Crick leírja a DNS kettős spirálját
 1957|Föld körüli pályára áll a Szputnyik–1
-1961|Jurij Gagarin az első ember az űrben
+1961|Jurij Gagarin elsőként jut ki az űrbe
 1967|Christiaan Barnard elvégzi az első emberi szívátültetést
 1969|Ember lép a Holdra
 1971|Piacra kerül az Intel első mikroprocesszora
-1973|Az első telefonhívás kézi mobiltelefonról
+1973|Először telefonálnak kézi mobiltelefonról
 1974|Rubik Ernő megalkotja a bűvös kockát
 1977|Elindul a Voyager–1 űrszonda
 1978|Megszületik az első lombikbébi
@@ -163,7 +163,7 @@
     kultura: ['Film, zene, játék', `
 1895|A Lumière fivérek első nyilvános, fizetős vetítése Párizsban
 1927|Bemutatják A dzsesszénekes című hangosfilmet
-1928|Mickey egér a Willie gőzhajóban
+1928|Bemutatják a Willie gőzhajó című Mickey egér-rajzfilmet
 1929|Először adják át az Oscar-díjat
 1937|Bemutatják Disney Hófehérkéjét
 1939|Bemutatják az Elfújta a szél című filmet
