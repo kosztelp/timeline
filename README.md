@@ -6,7 +6,7 @@ Idővonalas társasjáték a böngészőben: aki soron van, a helyére húzza az
 - **Szobakóddal:** mindenki a saját telefonján vagy gépén. A két mód keverhető: a szobához telefon nélküli játékos is adható.
 - **Csapatos mód:** a csapatok játék közben írják a kártyákat, és mindenki csak a többiekét kapja. Nem kell előkészület, körönként újakkal folytatható.
 - **Kész paklik:** világtörténelem, magyar történelem, tudomány, kultúra, sport.
-- **Dalok:** a „Zene (Spotify)” pakli kártyáin QR-kód és lejátszógomb van, a cím a felfedésig rejtve marad. Saját dal Spotify-linkkel adható hozzá. A hanghoz Spotify és internet kell.
+- **Dalok:** a „Magyar zene” és a „Külföldi zene” pakli 120–120 dalának kártyáján QR-kód és lejátszógomb van, a cím a felfedésig rejtve marad. Saját dal Spotify-linkkel adható hozzá. A hanghoz Spotify és internet kell.
 - **Évszámtipp:** indításkor beállítható, hány évet lehet tévedni (a pontos évtől a ±10 évig).
 - **Pakliszerkesztő:** saját események képpel, tömeges beillesztés, mentés fájlba és betöltés fájlból.
 

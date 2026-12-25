@@ -116,7 +116,7 @@
         h('li', {}, 'Ha szerinted valaki rossz helyre tette a kártyáját, egy zsetonért vitathatod: mutasd meg, hová való. Ha ő tévedett, és neked van igazad, tiéd a kártya. A zsetont akkor sem kapod vissza.'),
         h('li', {}, `Ha lerakáskor az évszámot is eltalálod, kapsz egy zsetont. A játék elején beállíthatjátok, hány évet lehet tévedni. Egyszerre legfeljebb ${E.MAX_TOKENS} zsetonod lehet.`)),
       h('h3', {}, 'Dalok (Spotify)'),
-      h('p', {}, 'A „Zene” pakli kártyáin QR-kód van. Olvassátok be egy telefonnal, vagy koppintsatok a gombra, és megnyílik a dal a Spotifyon. A játék csak a végén árulja el a címet és az évszámot.'),
+      h('p', {}, 'A két zenei pakli kártyáin QR-kód van. Olvassátok be egy telefonnal, vagy koppintsatok a gombra, és megnyílik a dal a Spotifyon. A játék csak a végén árulja el a címet és az évszámot.'),
       h('p', {}, 'A Spotify viszont kiírja az előadót és a címet, ezért olyan olvassa be a kódot, aki éppen nem tippel. Azt kell kitalálni, mikor jelent meg először a dal.'),
       h('h3', {}, 'Csapatos mód'),
       h('p', {}, 'Minden csapat ugyanannyi eseményt ír, titokban. A játék kiosztja őket a többi csapatnak, a sajátját senki sem kapja meg. Itt nincsenek zsetonok, és nem lehet vitatkozni: rögtön kiderül, jó helyre került-e a kártya. A kör végén írhattok új kártyákat, vagy befejezhetitek a játékot. Az a csapat nyer, amelyiknek a legtöbb kártyája van.')));
